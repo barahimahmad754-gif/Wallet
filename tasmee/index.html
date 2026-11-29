@@ -890,7 +890,9 @@ function planNow(n,recs,les){
     const lesOk=!B[2]||o.les.some(l=>l.verdict!=="redo");
     const miss=strict&&((B[3]&&!o.near.length)||(B[4]&&!o.far.length));
     const ok=lesOk&&!bad("near")&&!bad("far")&&!miss&&(B[2]||o.near.length+o.far.length>0);
-    if(ok&&i<P.d.length-1){i++;stay=0;why={lesson:0,near:0,far:0,miss:0}}
+    if(ok&&i<P.d.length-1){i++;stay=0;why={lesson:0,near:0,far:0,miss:0};
+      /* أكثر من درس في اليوم: كل درس زائد اجتازه يقدّمه مربعًا */
+      for(let x=B[2]?o.les.filter(l=>l.verdict!=="redo").length-1:0;x>0&&P.d[i][2]&&i<P.d.length-1;x--)i++}
     else{stay++;if(!lesOk)why[o.les.length?"lesson":"miss"]++;if(bad("near"))why.near++;if(bad("far"))why.far++;if(miss)why.miss++}}
   /* «استمارة الضبط»: the run of days without a new lesson at the end of each near-review portion */
   let run=null;
@@ -898,6 +900,15 @@ function planNow(n,recs,les){
   const top=Object.keys(why).sort((x,y)=>why[y]-why[x])[0];
   return{pid:A.p,i,box:P.d[i],title:P.t,stay,why:stay&&why[top]?top:null,run,total:P.d.length}
 }
+/* درس الطالب التالي اليوم: إن اجتاز درسًا اليوم فالتالي في السجل (قد يقرأ أكثر من درس في اليوم) */
+const ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس"];
+function todayLesson(n,pl){
+  if(!pl||pl.stop||!pl.box[2])return null;
+  const P=PLANS[pl.pid],k=lessons.filter(l=>l.student===n&&l.day===today()&&!isExam(l)&&l.verdict!=="redo").length;
+  let j=pl.i;for(let c=k;c>0;c--){if(j>=P.d.length-1||!P.d[j+1][2])return{r:0,i:j,k};j++}
+  return{r:P.d[j][2],i:j,k};
+}
+const lesTitle=T=>T&&T.k?`الدرس ${ORD[T.k]||nf(T.k+1)} اليوم`:"درس اليوم";
 const boxWhat=pl=>pl.stop?"الدرس موقوف · مراجعة فقط":pl.box[2]?"درس "+planRange(pl.box[2]):`استمارة الضبط${pl.run?` · يوم ${nf(pl.run.k)} من ${nf(pl.run.n)}`:""}`;
 /* the teacher has every record loaded; everyone else gets the needed ones from the server */
 /* one screen asks for the same student's position several times: compute it once per paint */
@@ -1925,16 +1936,17 @@ let LS_=blankL();
 function renderLesson(rv){
   const L=LS_,td=today(),todays=lessons.filter(x=>x.day===td&&!isExam(x)).sort((a,b)=>b.at-a.at);
   const doneSet=new Set(todays.map(x=>x.student));
-  const pl=L.student?planOf(L.student):null;
-  if(pl&&pl.box[2]&&!L.manual&&!L.planned){const d=pl.box[2];L.planned=d;L.from=d[0];L.to=d[2];L.note=planRange(d)+" · "+planLabel(pl.pid,pl.i)}
+  const pl=L.student?planOf(L.student):null,T=L.student?todayLesson(L.student,pl):null;
+  if(T&&T.r&&!L.manual&&!L.planned){const d=T.r;L.planned=d;L.from=d[0];L.to=d[2];L.note=planRange(d)+" · "+planLabel(pl.pid,T.i)}
   const usePlan=!!(L.planned&&!L.manual);
   rv.innerHTML=`${L.student?`<div class="picked"><span>درس</span><b>${esc(disp(L.student))}</b><button id="lunpick">تغيير</button></div>`
     :`<div class="lbl">من سمّع لك درسه؟</div>
-  <div class="names">${[...roster.filter(n=>!doneSet.has(n)&&!isExc(today(),n)),...roster.filter(n=>doneSet.has(n))].map(n=>`<button class="nm" data-ls="${esc(n)}" ${doneSet.has(n)?`style="opacity:.6"`:""}>${esc(disp(n))}${doneSet.has(n)?" ✓":""}</button>`).join("")}</div>`}
+  <div class="names">${[...roster.filter(n=>!doneSet.has(n)&&!isExc(today(),n)),...roster.filter(n=>doneSet.has(n))].map(n=>`<button class="nm" data-ls="${esc(n)}">${esc(disp(n))}${doneSet.has(n)?" ✓":""}</button>`).join("")}</div>`}
   ${L.student?`<div class="card">
     <div class="ph"><b>الدرس</b>${L.planned?`<button class="side" id="lman">${usePlan?"مقدار آخر":"مقدار السجل"}</button>`:""}</div>
-    ${usePlan?`<div class="planbox"><small>درس اليوم حسب السجل · ${planLabel(pl.pid,pl.i)}</small><b>${planRange(L.planned)}</b></div>`
-      :pl&&!pl.box[2]&&!L.manual?`<p class="planhint">هو اليوم في <b>${boxWhat(pl)}</b> (${planLabel(pl.pid,pl.i)})، لا درس جديد. إن سمّع درسًا فاكتبه هنا.</p>`:""}
+    ${usePlan?`<div class="planbox"><small>${lesTitle(T)} حسب السجل · ${planLabel(pl.pid,T?T.i:pl.i)}</small><b>${planRange(L.planned)}</b></div>`
+      :pl&&!pl.box[2]&&!L.manual?`<p class="planhint">هو اليوم في <b>${boxWhat(pl)}</b> (${planLabel(pl.pid,pl.i)})، لا درس جديد. إن سمّع درسًا فاكتبه هنا.</p>`
+      :T&&T.k&&!T.r&&!L.manual?`<p class="planhint">اجتاز ${T.k===1?"درسًا":nf(T.k)+" دروس"} اليوم، ولا درس بعده في السجل الآن. إن سمّع درسًا فاكتبه هنا.</p>`:""}
     <div class="manual"${usePlan?" hidden":""}>
       <label>من سورة<input list="surahs" id="lf" value="${L.from!=null?SURAH[L.from]:""}" placeholder="اكتب اسم السورة" autocomplete="off"></label>
       <label>إلى سورة<input list="surahs" id="lt" value="${L.to!=null?SURAH[L.to]:""}" placeholder="اختياري" autocomplete="off"></label>
@@ -2354,11 +2366,11 @@ function todayAlerts(S){
 }
 /* the lesson's verdict in two taps, without leaving the board */
 function quickLesson(n,pl){
-  const d=pl.box[2],el=document.createElement("div");el.className="sheet";document.body.appendChild(el);
+  const T=todayLesson(n,pl)||{r:pl.box[2],i:pl.i,k:0},d=T.r,el=document.createElement("div");el.className="sheet";document.body.appendChild(el);
   const close=()=>el.remove();
   el.innerHTML=`<div class="sheet-bg" data-close></div><div class="sheet-in" role="dialog" aria-label="درس ${esc(disp(n))}">
-    <div class="ph"><b>درس ${esc(disp(n))}</b><button class="lvl-x" data-close>إغلاق</button></div>
-    <div class="planbox"><small>${planLabel(pl.pid,pl.i)}</small><b>${planRange(d)}</b></div>
+    <div class="ph"><b>${T.k?lesTitle(T)+" · ":"درس "}${esc(disp(n))}</b><button class="lvl-x" data-close>إغلاق</button></div>
+    <div class="planbox"><small>${planLabel(pl.pid,T.i)}</small><b>${planRange(d)}</b></div>
     <div class="qbtns"><button class="qb ok" data-v="pass">✓ اجتاز</button><button class="qb redo" data-v="redo">↻ يُعاد</button></div>
     <p class="msg" data-msg></p>
     <button class="btn ghost" data-full>رصد التردد والخطأ، أو مقدار آخر</button></div>`;
@@ -2366,7 +2378,7 @@ function quickLesson(n,pl){
   el.querySelector("[data-full]").onclick=()=>{close();LS_=blankL();LS_.student=n;rtab="lesson";renderRoom();window.scrollTo(0,0)};
   el.querySelectorAll("[data-v]").forEach(b=>b.onclick=async()=>{
     const rec={id:Date.now()+"-"+Math.random().toString(36).slice(2,6),day:today(),at:Date.now(),student:n,from:d[0],to:d[2],
-      note:planRange(d)+" · "+planLabel(pl.pid,pl.i),hes:0,err:0,verdict:b.dataset.v};
+      note:planRange(d)+" · "+planLabel(pl.pid,T.i),hes:0,err:0,verdict:b.dataset.v};
     el.querySelectorAll("[data-v]").forEach(x=>x.disabled=true);
     try{const r=await api("saveLesson",pin||tpin,rec);if(!r||!r.ok)throw 0}
     catch(e){el.querySelectorAll("[data-v]").forEach(x=>x.disabled=false);el.querySelector("[data-msg]").textContent="تعذّر الحفظ، تأكد من الاتصال";return}
@@ -2451,6 +2463,8 @@ function renderToday(rv){
   const order=x=>x.exc?3:(x.done&&x.any)?2:x.any?0:1;
   const rows=S.map((x,i)=>({x,i})).filter(o=>!o.x.exc).sort((a,b)=>order(a.x)-order(b.x)||a.i-b.i).map(o=>o.x),exS=S.filter(x=>x.exc);
   const pill=(x,k)=>{const s=x.st[k],t=TPART[k];
+    if(s==="ok"&&k==="lesson"){const c=lessons.filter(l=>l.student===x.n&&l.day===today()&&!isExam(l)&&l.verdict!=="redo").length;
+      return`<button class="sp ok" data-go="lesson" data-n="${esc(x.n)}" aria-label="أضف درسًا آخر">✓ ${c>1?nf(c)+" دروس":t} +</button>`}
     if(s==="ok")return`<span class="sp ok">✓ ${t}</span>`;
     if(s==="redo")return`<button class="sp redo" data-go="${k}" data-n="${esc(x.n)}">↻ ${t}</button>`;
     if(s==="todo")return`<button class="sp todo" data-go="${k}" data-n="${esc(x.n)}">${t}</button>`;
@@ -2477,6 +2491,7 @@ function renderToday(rv){
   rv.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const n=b.dataset.n,k=b.dataset.go;
     if(k==="lesson"){const pl=planOf(n);
       if(b.classList.contains("todo")&&pl&&pl.box[2])return quickLesson(n,pl);
+      if(b.classList.contains("ok")){const T=todayLesson(n,pl);if(T&&T.r)return quickLesson(n,pl)}
       LS_=blankL();LS_.student=n;rtab="lesson";renderRoom();window.scrollTo(0,0);return}
     toRec();F.reader=n;prefill();setChoice(k)});
   $("#tdSpot").onclick=spotCheck;

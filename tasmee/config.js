@@ -24,7 +24,7 @@ window.TASMEE_API = "https://script.google.com/macros/s/AKfycbz2FptgFaJUgSi4qZ7y
   }
   function check() {
     if (busy || !navigator.onLine) return; busy = true;
-    try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update() }).catch(function () { }) } catch (e) { }
+    try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (g) { if (g) return g.update() }).catch(function () { }) } catch (e) { }
     stamp().then(function (s) {
       if (base === null) base = s;
       else if (s !== base) { pending = true; apply() }

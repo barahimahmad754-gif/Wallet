@@ -621,6 +621,13 @@ header,body::before{background:color-mix(in srgb,var(--bg) 86%,transparent);-web
 .sdays{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
 .sdays button{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
 .sdays button[aria-pressed="true"]{background:var(--green-soft);color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent);font-weight:700}
+
+/* درجات الطلاب */
+.gr-row{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.gr-head{font-size:12px;font-weight:700;color:var(--muted);border-top:0;padding-top:2px}
+.gr-row small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.gr-row .na{color:var(--muted)}
+.gr-n{text-align:start;font-weight:700;font-size:13px;padding:0}
 </style>
 </head>
 <body>
@@ -2477,6 +2484,7 @@ function renderToday(rv){
     <div class="tleg"><span><i style="background:var(--green)"></i>أتمّ</span><span><i style="background:var(--gold)"></i>بقي له شيء</span><span><i style="background:var(--line)"></i>لم يبدأ</span></div>
   </div>
   <div class="tcount"><div><b>${cnt("lesson")}</b>الدروس</div><div><b>${cnt("near")}</b>القريبة</div><div><b>${cnt("far")}</b>البعيدة</div></div>
+  <button class="btn line" id="tdGrades" style="margin:10px 0 2px">درجات الطلاب: الدرس · القريبة · البعيدة</button>
   ${A.length||WN?`<div class="lbl">يحتاج انتباهك اليوم</div><div class="card" style="padding-top:6px;padding-bottom:6px">${A.map((a,i)=>`<button class="talert" data-al="${i}"><span class="tag ${a.c}">${a.t}</span><span>${esc(a.m)}</span></button>`).join("")}${WN?`<button class="talert" id="tdWatch"><span class="tag t-na">الأسبوع</span><span>${WN===1?"طالب واحد تعثّر":WN===2?"طالبان تعثّرا":WN<11?nf(WN)+" طلاب تعثّروا":nf(WN)+" طالبًا تعثّروا"} هذا الأسبوع: انظر «تعثرات الأسبوع» ‹</span></button>`:""}</div>`:""}
   <div class="lbl">الطلاب</div>
   ${rows.map(x=>`<div class="trw${x.done&&x.any?" done":""}">
@@ -2494,6 +2502,7 @@ function renderToday(rv){
       if(b.classList.contains("ok")){const T=todayLesson(n,pl);if(T&&T.r)return quickLesson(n,pl)}
       LS_=blankL();LS_.student=n;rtab="lesson";renderRoom();window.scrollTo(0,0);return}
     toRec();F.reader=n;prefill();setChoice(k)});
+  $("#tdGrades").onclick=()=>openGrades(today());
   $("#tdSpot").onclick=spotCheck;
   $("#tdCopy").onclick=async()=>{
     const rem=act.filter(x=>x.todo.length),red=act.filter(x=>x.redo.length);
@@ -2502,6 +2511,40 @@ function renderToday(rv){
       rem.length?`\nالمتبقي:\n${rem.map(x=>`• ${disp(x.n)}: ${x.todo.map(k=>TPART[k]).join("، ")}`).join("\n")}`:"\nأتمّ الجميع تسميع اليوم.",
       red.length?`\nيُعاد:\n${red.map(x=>`• ${disp(x.n)}: ${x.redo.map(k=>TPART[k]).join("، ")}`).join("\n")}`:""].filter(Boolean).join("\n");
     $("#tdOk").textContent=(await copyText(txt))?"نُسخت ✓ الصقها في مجموعة الحلقة":""};
+}
+/* «درجات الطلاب»: درجة كل طالب في الدرس والقريبة والبعيدة ليوم واحد */
+function openGrades(day){
+  const td=today(),days=[...new Set([...records.map(r=>dayKey(r.at)),...lessons.map(l=>l.day),td])].filter(d=>!offDay(d)&&d<=td).sort();
+  if(!days.includes(day))day=days[days.length-1];
+  const i=days.indexOf(day),he=(h,e)=>h||e?`<small>${h?`تردد ${nf(h)}`:""}${h&&e?" · ":""}${e?`خطأ ${nf(e)}`:""}</small>`:"";
+  const rows=roster.map(n=>{
+    const L=lessons.filter(l=>l.student===n&&l.day===day&&!isExam(l));
+    const part=k=>{const rs=records.filter(r=>r.reader===n&&dayKey(r.at)===day&&r[k]&&!r[k].skipped&&r[k].from!=null);return rs.length?rs[rs.length-1][k]:null};
+    return{n,L,near:part("near"),far:part("far"),exc:isExc(day,n)}});
+  const got=rows.filter(x=>x.L.length||x.near||x.far);
+  const lesCell=x=>{if(!x.L.length)return`<span class="na">—</span>`;const l=x.L[x.L.length-1],ok=x.L.filter(y=>y.verdict!=="redo").length;
+    return`<span class="pill ${l.verdict==="redo"?"r4":"r1"}">${l.verdict==="redo"?"يُعاد":"اجتاز"}</span>${x.L.length>1?`<small>${nf(x.L.length)} دروس، اجتاز ${nf(ok)}</small>`:he(l.hes,l.err)}`};
+  const prt=p=>p?`<span class="pill r${rateOf(p)}">${RATES[rateOf(p)]}</span>${he(p.hes,p.err)}`:`<span class="na">—</span>`;
+  const txt=p=>p?RATES[rateOf(p)]:"—";
+  const label=new Date(tOfDay(day)).toLocaleDateString("ar-SA",{weekday:"long",day:"numeric",month:"long"});
+  const el=document.createElement("div");el.className="sheet";
+  el.innerHTML=`<div class="sheet-bg" data-close></div><div class="sheet-in" role="dialog" aria-label="درجات الطلاب">
+    <div class="ph"><b>درجات الطلاب</b><button class="lvl-x" data-close>إغلاق</button></div>
+    <div class="att-nav"><button data-gd="1" ${i<=0?"disabled":""} aria-label="اليوم السابق">→</button><b>${day===td?"اليوم، ":""}${label}</b><button data-gd="-1" ${i>=days.length-1?"disabled":""} aria-label="اليوم التالي">←</button></div>
+    <p class="lead" style="font-size:13px;margin:-4px 0 8px;text-align:center">سمّع ${nf(got.length)} من ${nf(roster.length)} طالبًا</p>
+    <div class="gr-row gr-head"><span>الطالب</span><span>الدرس</span><span>القريبة</span><span>البعيدة</span></div>
+    ${[...got,...rows.filter(x=>!got.includes(x))].map(x=>`<div class="gr-row"><button class="gr-n" data-gopen="${esc(x.n)}">${esc(disp(x.n))}${!got.includes(x)&&x.exc?`<small>مستأذن</small>`:""}</button><span>${lesCell(x)}</span><span>${prt(x.near)}</span><span>${prt(x.far)}</span></div>`).join("")}
+    <button class="btn line" data-gcopy style="margin-top:12px">انسخ الدرجات (لرسالة واتساب)</button><p class="okmsg" data-gok></p></div>`;
+  document.body.appendChild(el);
+  const close=()=>{el.remove();document.removeEventListener("keydown",esc_)};
+  const esc_=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esc_);
+  el.querySelectorAll("[data-close]").forEach(b=>b.onclick=close);
+  el.querySelectorAll("[data-gd]").forEach(b=>b.onclick=()=>{const d=days[i-(+b.dataset.gd)];if(d){close();openGrades(d)}});
+  el.querySelectorAll("[data-gopen]").forEach(b=>b.onclick=()=>{close();openFile(b.dataset.gopen)});
+  el.querySelector("[data-gcopy]").onclick=async()=>{
+    const t=[`درجات التسميع${BR&&BR.halaqa?" · "+BR.halaqa:""} — ${label}`,"",...got.map(x=>{const l=x.L[x.L.length-1];
+      return`• ${disp(x.n)}: الدرس ${l?(l.verdict==="redo"?"يُعاد":"اجتاز"):"—"}، القريبة ${txt(x.near)}، البعيدة ${txt(x.far)}`})].join("\n");
+    el.querySelector("[data-gok]").textContent=(await copyText(t))?"نُسخت ✓":""};
 }
 function renderPlans(rv){
   rv.innerHTML=`<p class="lead" style="font-size:14px">لكل طالب سجله ومربعه. المربع يتقدم وحده: إذا اجتاز درس المربع ولم يُعد شيئًا من مراجعاته، ينتقل في اليوم التالي للمربع الذي بعده. اضغط الطالب لتضعه في أي مربع.</p>

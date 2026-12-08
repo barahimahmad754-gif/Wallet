@@ -628,6 +628,10 @@ header,body::before{background:color-mix(in srgb,var(--bg) 86%,transparent);-web
 .gr-row small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .gr-row .na{color:var(--muted)}
 .gr-n{text-align:start;font-weight:700;font-size:13px;padding:0}
+.gr-key{font-size:11px;color:var(--muted);text-align:center;line-height:1.7;margin:0 0 8px}
+.gd{display:inline-block;min-width:32px;text-align:center;font-weight:800;font-size:15px;line-height:1.5;padding:1px 8px;border-radius:8px}
+.gd.g10{background:var(--green-soft);color:var(--green)}.gd.g9{background:var(--blue-soft);color:var(--blue)}.gd.g8{background:var(--gold-soft);color:var(--goldInk)}
+.gd.g0{background:var(--rose-soft);color:var(--roseInk);font-size:12px}
 </style>
 </head>
 <body>
@@ -2522,16 +2526,18 @@ function openGrades(day){
     const part=k=>{const rs=records.filter(r=>r.reader===n&&dayKey(r.at)===day&&r[k]&&!r[k].skipped&&r[k].from!=null);return rs.length?rs[rs.length-1][k]:null};
     return{n,L,near:part("near"),far:part("far"),exc:isExc(day,n)}});
   const got=rows.filter(x=>x.L.length||x.near||x.far);
-  const lesCell=x=>{if(!x.L.length)return`<span class="na">—</span>`;const l=x.L[x.L.length-1],ok=x.L.filter(y=>y.verdict!=="redo").length;
-    return`<span class="pill ${l.verdict==="redo"?"r4":"r1"}">${l.verdict==="redo"?"يُعاد":"اجتاز"}</span>${x.L.length>1?`<small>${nf(x.L.length)} دروس، اجتاز ${nf(ok)}</small>`:he(l.hes,l.err)}`};
-  const prt=p=>p?`<span class="pill r${rateOf(p)}">${RATES[rateOf(p)]}</span>${he(p.hes,p.err)}`:`<span class="na">—</span>`;
-  const txt=p=>p?RATES[rateOf(p)]:"—";
+  const gd=d=>`<span class="gd g${d}">${d?nf(d):"يُعاد"}</span>`,dt=d=>d==null?"—":d?nf(d):"يُعاد";
+  const lesCell=x=>{if(!x.L.length)return`<span class="na">—</span>`;const l=x.L[x.L.length-1];
+    return x.L.length>1?x.L.map(y=>gd(lessonDeg(y))).join(" ")+`<small>${nf(x.L.length)} دروس</small>`:gd(lessonDeg(l))+he(l.hes,l.err)};
+  const prt=p=>p?gd(degOf(p))+he(p.hes,p.err):`<span class="na">—</span>`;
+  const txt=p=>p?dt(degOf(p)):"—";
   const label=new Date(tOfDay(day)).toLocaleDateString("ar-SA",{weekday:"long",day:"numeric",month:"long"});
   const el=document.createElement("div");el.className="sheet";
   el.innerHTML=`<div class="sheet-bg" data-close></div><div class="sheet-in" role="dialog" aria-label="درجات الطلاب">
     <div class="ph"><b>درجات الطلاب</b><button class="lvl-x" data-close>إغلاق</button></div>
     <div class="att-nav"><button data-gd="1" ${i<=0?"disabled":""} aria-label="اليوم السابق">→</button><b>${day===td?"اليوم، ":""}${label}</b><button data-gd="-1" ${i>=days.length-1?"disabled":""} aria-label="اليوم التالي">←</button></div>
-    <p class="lead" style="font-size:13px;margin:-4px 0 8px;text-align:center">سمّع ${nf(got.length)} من ${nf(roster.length)} طالبًا</p>
+    <p class="lead" style="font-size:13px;margin:-4px 0 4px;text-align:center">سمّع ${nf(got.length)} من ${nf(roster.length)} طالبًا · الدرجة من ١٠</p>
+    <p class="gr-key">المراجعة: ٠–٢ تردد = ١٠ · ٣–٤ = ٩ · ٥–٦ = ٨ · أكثر = يُعاد (لكل جزء، والخطأ بترددين)<br>الدرس: بلا تردد = ١٠ · تردد واحد = ٩ · أكثر = يُعاد</p>
     <div class="gr-row gr-head"><span>الطالب</span><span>الدرس</span><span>القريبة</span><span>البعيدة</span></div>
     ${[...got,...rows.filter(x=>!got.includes(x))].map(x=>`<div class="gr-row"><button class="gr-n" data-gopen="${esc(x.n)}">${esc(disp(x.n))}${!got.includes(x)&&x.exc?`<small>مستأذن</small>`:""}</button><span>${lesCell(x)}</span><span>${prt(x.near)}</span><span>${prt(x.far)}</span></div>`).join("")}
     <button class="btn line" data-gcopy style="margin-top:12px">انسخ الدرجات (لرسالة واتساب)</button><p class="okmsg" data-gok></p></div>`;
@@ -2543,7 +2549,7 @@ function openGrades(day){
   el.querySelectorAll("[data-gopen]").forEach(b=>b.onclick=()=>{close();openFile(b.dataset.gopen)});
   el.querySelector("[data-gcopy]").onclick=async()=>{
     const t=[`درجات التسميع${BR&&BR.halaqa?" · "+BR.halaqa:""} — ${label}`,"",...got.map(x=>{const l=x.L[x.L.length-1];
-      return`• ${disp(x.n)}: الدرس ${l?(l.verdict==="redo"?"يُعاد":"اجتاز"):"—"}، القريبة ${txt(x.near)}، البعيدة ${txt(x.far)}`})].join("\n");
+      return`• ${disp(x.n)}: الدرس ${l?dt(lessonDeg(l)):"—"}، القريبة ${txt(x.near)}، البعيدة ${txt(x.far)}`})].join("\n");
     el.querySelector("[data-gok]").textContent=(await copyText(t))?"نُسخت ✓":""};
 }
 function renderPlans(rv){

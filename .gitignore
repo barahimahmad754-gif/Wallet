@@ -1,0 +1,7 @@
+*.xcodeproj/
+build/
+Payload/
+*.ipa
+App/Info.plist
+BroadcastExtension/Info.plist
+App/Mirati.entitlements

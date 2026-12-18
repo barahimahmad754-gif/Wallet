@@ -2,7 +2,7 @@ name: Build IPA
 
 on:
   push:
-    branches: [main]
+    branches: [mirati]
   workflow_dispatch:
 
 permissions:
@@ -46,5 +46,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Mirati.ipa --title "مرآتي - آخر نسخة" --notes "Build ${{ github.run_number }}"
+          gh release delete mirati-latest --yes --cleanup-tag || true
+          gh release create mirati-latest Mirati.ipa --target mirati --title "مرآتي - آخر نسخة" --notes "Build ${{ github.run_number }}"

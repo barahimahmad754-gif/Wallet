@@ -14,7 +14,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#F7F3EA;--sf:#FFFDF8;--ink:#1D2B26;--mu:#6B6A5E;--ln:#E7DEC9;--fill:#EFE8D8;
 --g:#0E6B52;--gs:#DCEEE5;--gold:#B8892B;--golds:#F6ECD3;--goldI:#7E5A12;--r:#A8323E;--rs:#F6E0DF;--rI:#9A2A35;--b:#2B5C8A;--bs:#E3EBF4;--on:#fff;--r0:#1F6B4A;
@@ -178,16 +179,22 @@ async function flush(){
   finally{busy=false;if(pend.length===0)note()}
 }
 function lock(){pin="";LS.set("tq-pin","");busy=false;route={v:"pin"};render()}
-async function load(){
-  try{const p=await api("getPublic",DEV,today(),"");if(p&&p.roster){const r=p.roster.slice().sort((a,b)=>a.localeCompare(b,"ar"));LS.set("tq-roster",r);STU=r.map(n=>({id:n,n}))}}catch(e){}
-  if(!pin){loaded=true;route={v:"pin"};return render()}
-  try{const d=await api("tqGet",pin);D={hifz:d.hifz||{},sessions:d.sessions||{},weeks:d.weeks||{}};pend.forEach(apply);LS.set("tq-data",D)}
-  catch(e){if(/pin/.test(e.message))return lock();$("#note").textContent=setupMsg(e)||(pend.length?"":"تعذّر الاتصال، تُعرض آخر نسخة في جوالك")}
-  loaded=true;sync();if(!$("#note").textContent)note();render();flush();
-}
-async function boot(){sync();render();load()}
+/* the page shows what the phone already has at once; the two requests run side by side and repaint when they land */
+const soft=()=>{if(route.v!=="audit"&&route.v!=="pin")render()};
+let rBusy=false,dBusy=false;
+async function loadRoster(){if(rBusy)return;rBusy=true;
+  try{const p=await api("getPublic",DEV,today(),"");if(p&&p.roster){const r=p.roster.slice().sort((a,b)=>a.localeCompare(b,"ar"));
+    const ch=JSON.stringify(r)!==JSON.stringify(STU.map(x=>x.n));LS.set("tq-roster",r);STU=r.map(n=>({id:n,n}));if(ch)soft()}}
+  catch(e){if(!STU.length&&route.v!=="pin")$("#view").innerHTML=`<p style="text-align:center;color:var(--mu);padding:40px 10px">تعذّر الاتصال. تأكد من الإنترنت ثم أعد فتح التطبيق.</p>`}
+  finally{rBusy=false}}
+async function loadData(){if(dBusy||!pin)return;dBusy=true;
+  try{const d=await api("tqGet",pin);D={hifz:d.hifz||{},sessions:d.sessions||{},weeks:d.weeks||{}};pend.forEach(apply);LS.set("tq-data",D);sync();note();soft();flush()}
+  catch(e){if(/pin/.test(e.message)){dBusy=false;return lock()}$("#note").textContent=setupMsg(e)||(pend.length?$("#note").textContent:"تعذّر الاتصال، تُعرض آخر نسخة في جوالك")}
+  finally{dBusy=false;loaded=true}}
+function load(){loadRoster();if(pin)loadData();else if(route.v!=="pin"){route={v:"pin"};render()}}
+function boot(){sync();note();if(!pin)route={v:"pin"};render();load()}
 setInterval(flush,10000);addEventListener("online",()=>setTimeout(flush,500));
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&pin&&!pend.length)load()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&pin){loadRoster();if(!pend.length)loadData()}});
 
 /* ---------- derived ---------- */
 const ofStu=id=>sessions.filter(s=>s.sid===id).sort((a,b)=>(b.date+(b.at||0)).localeCompare(a.date+(a.at||0)));
@@ -218,7 +225,7 @@ function pinView(){
     if(!/^\d{4}$/.test(v))return m.textContent="الرمز ٤ أرقام";m.textContent="جارٍ التحقق…";let r;
     try{r=await api("checkPin",v)}catch(e){return m.textContent="تعذّر الاتصال"}
     if(!r||!r.ok)return m.textContent=r&&r.locked?"محاولات كثيرة، انتظر ١٥ دقيقة":"الرمز غير صحيح";
-    pin=v;LS.set("tq-pin",v);route={v:"home"};$("#view").innerHTML=`<p style="text-align:center;color:var(--mu);padding:40px">جارٍ التحميل…</p>`;load()};
+    pin=v;LS.set("tq-pin",v);route={v:"home"};render();loadData();if(!STU.length)loadRoster()};
   $("#pok").onclick=go2;$("#pn").onkeydown=e=>{if(e.key==="Enter")go2()};
 }
 function homeView(){

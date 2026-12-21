@@ -1,5 +1,5 @@
 /* تدقيق المحفوظ — service worker: يفتح التطبيق عند ضعف الاتصال */
-const CACHE = "tadqiq-v1";
+const CACHE = "tadqiq-v2";
 const SHELL = ["./", "config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

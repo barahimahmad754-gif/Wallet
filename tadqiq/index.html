@@ -120,7 +120,7 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:10px;background:var
 .savebar .sum{text-align:center;font-size:13px;color:var(--mu);margin:0 0 6px}.savebar .sum b{color:var(--ink)}
 </style>
 <div class="wrap">
-<header><div class="btxt"><h1 id="ttl">تدقيق المحفوظ</h1><small id="sub">حلقة معاذ بن جبل</small></div><button class="back" id="bk" hidden>→ رجوع</button></header>
+<header><div class="btxt"><h1 id="ttl">تدقيق المحفوظ</h1><small id="sub"></small></div><button class="back" id="bk" hidden>→ رجوع</button></header>
 <p id="note"></p>
 
 <main id="view"></main>
@@ -131,33 +131,114 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:10px;background:var
 
 
 
+<style>
+.reach{display:flex;flex-direction:column;gap:2px}
+.reach b{font-family:var(--q);font-size:20px;color:var(--g)}
+.reach small{font-size:12px;color:var(--mu)}
+.reach .set{align-self:flex-start;margin-top:8px;font-size:13px;color:var(--g);font-weight:500;border:1px solid var(--ln);border-radius:8px;padding:4px 10px;background:var(--sf);min-height:34px}
+.slot .w{font-size:12px;color:rgba(255,255,255,.86);line-height:1.4}
+.jh{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 6px;width:100%;text-align:start}
+.jh:first-child{margin-top:0}.jh b{color:var(--g);font-size:14px}.jh small{font-size:12px;color:var(--mu)}
+.sch.mid{background:var(--gs);border-color:var(--gs);color:var(--g)}
+.sch.part small{color:var(--gold)}
+.rng{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rng b{font-family:var(--q);font-size:19px;color:var(--g)}.rng small{font-size:12px;color:var(--mu)}
+.rng button{font-size:13px;color:var(--mu);min-height:36px;padding:0 6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{min-height:46px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--on)}
+.qp{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--ln);color:var(--mu)}
+.hist .rg{font-family:var(--q);font-weight:700;font-size:16px}
+.empty{text-align:center;color:var(--mu);padding:40px 10px}
+</style>
 <script>
 {
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let STU=LS.get("tq-roster",[]).map(n=>({id:n,n}));
-const JUZ=["","الم","سيقول","تلك الرسل","لن تنالوا","والمحصنات","لا يحب الله","وإذا سمعوا","ولو أننا","قال الملأ","واعلموا","يعتذرون","وما من دابة","وما أبرئ","ربما","سبحان","قال ألم","اقترب","قد أفلح","وقال الذين","أمّن خلق","اتل ما أوحي","ومن يقنت","وما لي","فمن أظلم","إليه يرد","الأحقاف","الذاريات","قد سمع","تبارك","عمّ"];
+/* ---------- the Quran, as دفتر التسميع has it (surah index 0 = الفاتحة, 113 = الناس) ---------- */
+const SURAH="الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة المنافقون التغابن الطلاق التحريم الملك القلم الحاقة المعارج نوح الجن المزمل المدثر القيامة الإنسان المرسلات النبأ النازعات عبس التكوير الانفطار المطففين الانشقاق البروج الطارق الأعلى الغاشية الفجر البلد الشمس الليل الضحى الشرح التين العلق القدر البينة الزلزلة العاديات القارعة التكاثر العصر الهمزة الفيل قريش الماعون الكوثر الكافرون النصر المسد الإخلاص الفلق الناس".split(" ").map(s=>s.replace("_"," "));
+const SP=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+const LAST=113;
+const JS=k=>k===1?1:2+20*(k-1),JE=k=>k===30?605:JS(k+1);
+const JUZ_NAMES=["","الم","سيقول","تلك الرسل","لن تنالوا","والمحصنات","لا يحب الله","وإذا سمعوا","ولو أننا","قال الملأ","واعلموا","يعتذرون","وما من دابة","وما أبرئ","ربما","سبحان","قال ألم","اقترب","قد أفلح","وقال الذين","أمن خلق","اتل ما أوحي","ومن يقنت","وما لي","فمن أظلم","إليه يرد","حم","قال فما خطبكم","قد سمع","تبارك","عم"];
+const juzOfSurah=i=>{const p=SP[i];for(let k=30;k>=1;k--)if(p>=JS(k))return k;return 1};
+function partSpan(p){const a=Math.min(p.from,p.to),b=Math.max(p.from,p.to),s=SP[a];return[s,Math.max(b<LAST?SP[b+1]:605,s+0.3)]}
+function partJuz(p){const[s,e]=partSpan(p),out=[];for(let k=1;k<=30;k++){const ov=Math.min(e,JE(k))-Math.max(s,JS(k));if(ov>0)out.push({k,ov,frac:ov/(JE(k)-JS(k))})}return out}
+const juzAmt=p=>(!p||p.from==null)?0:partJuz(p).reduce((s,z)=>s+z.frac,0);
+function pagesOf(p){if(!p||p.from==null)return 0;const a=Math.min(p.from,p.to),b=Math.max(p.from,p.to);return Math.max(0.3,(b<LAST?SP[b+1]:605)-SP[a])}
+/* same passing rule as the دفتر: a mistake = two hesitations; each juz allows 6 points; scaled to the amount */
+const pointsOf=p=>(p.hes||0)+2*(p.err||0);
+const allowOf=p=>Math.max(1,Math.round(6*juzAmt(p)));
 const RATES=["مثالي","ممتاز","جيد","مقبول","يُعاد"];
+function rateOf(p){const pts=pointsOf(p),allow=allowOf(p),s=allow/6;if(pts===0)return 0;if(pts>allow)return 4;if(pts<=2*s)return 1;if(pts<=4*s)return 2;return 3}
+const QUAL=["متقنة","جيدة","تحتاج عناية"];
+
+/* ---------- small helpers ---------- */
 const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=(n,d=0)=>Number(n).toLocaleString("ar-SA",{maximumFractionDigits:d});
-const short=n=>{const w=n.split(" ");return w.length>2?w[0]+" "+w[w.length-1]:n};
-const nameOf=id=>(STU.find(s=>s.id===id)||{n:"؟"}).n;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const pad=n=>String(n).padStart(2,"0");
-const dk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-const today=()=>dk(new Date());
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const today=()=>dayKey(Date.now());
 const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const fmt=(cal,o)=>{try{return new Intl.DateTimeFormat("ar-SA-u-ca-"+cal+"-nu-arab",o)}catch(e){return new Intl.DateTimeFormat("ar",o)}};
 const FG=fmt("gregory",{weekday:"long",day:"numeric",month:"long"}),FGs=fmt("gregory",{day:"numeric",month:"long"}),FGy=fmt("gregory",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),FH=fmt("islamic-umalqura",{day:"numeric",month:"long",year:"numeric"});
-const showD=s=>FG.format(pd(s));
-const shortD=s=>FGs.format(pd(s));
-const hijri=s=>FH.format(pd(s));
-const wkOf=s=>{const d=pd(s);d.setDate(d.getDate()-d.getDay());return dk(d)};
-const pts=v=>(v[0]||0)+2*(v[1]||0);
-const rate=p=>p<=0?0:p<=2?1:p<=4?2:p<=6?3:4;
-const pill=p=>`<span class="pill r${rate(p)}">${RATES[rate(p)]}</span>`;
-const sumOf=s=>{const ks=Object.keys(s.juz||{});if(!ks.length)return null;const tot=ks.reduce((a,k)=>a+pts(s.juz[k]),0);return{n:ks.length,avg:tot/ks.length}};
+const showD=s=>FG.format(pd(s)),shortD=s=>FGs.format(pd(s)),hijri=s=>FH.format(pd(s));
+const wkOf=s=>{const d=pd(s);d.setDate(d.getDate()-d.getDay());return dayKey(d.getTime())};
+const pill=p=>{const r=rateOf(p);return `<span class="pill r${r}">${RATES[r]}</span>`};
+const rangeTxt=p=>p.from===p.to?`سورة ${SURAH[p.from]}`:`${SURAH[Math.max(p.from,p.to)]} — ${SURAH[Math.min(p.from,p.to)]}`;
+const amtTxt=p=>{const j=juzAmt(p),pg=pagesOf(p);return j>=0.5?`${nf(j,1)} جزء`:pg<1.5?"صفحة تقريبًا":`${nf(Math.round(pg))} ${Math.round(pg)<=10?"صفحات":"صفحة"}`};
 
-/* ---------- data: kept on the phone, synced with the Apps Script project of دفتر التسميع ---------- */
+/* ---------- names: the same short form the دفتر uses ---------- */
+let roster=LS.get("tq-roster",[]);
+function disp(full){
+  if(!full||full==="المعلم")return full;
+  const cut=n=>n.split(/\s+/).filter(x=>x&&x!=="بن");
+  const w=cut(full);if(w.length<=2)return w.join(" ");
+  const short=w[0]+" "+w[w.length-1];
+  const clash=roster.some(o=>{if(o===full)return false;const v=cut(o);return v[0]+" "+v[v.length-1]===short});
+  return clash?w[0]+" "+w[1]+" "+w[w.length-1]:short;
+}
+
+/* ---------- where each student has reached: the دفتر's own plans («إتحاف الأخيار») ----------
+   the plan table lives in the دفتر's page; it is read from there and kept on the phone */
+let PLANS=LS.get("tq-plansdef",null),planA=LS.get("tq-anchors",{}),planEv=LS.get("tq-events",{recs:[],lessons:[]});
+const STRICT_FROM="2026-11-16";
+const isExam=l=>String((l&&l.note)||"").indexOf("اختبار")===0;
+const normPlans=a=>{a=a||{};for(const k in a){const x=a[k];if(x&&typeof x.p==="string"&&x.p.endsWith("~stop")){x.p=x.p.slice(0,-5);x.stop=true}}return a};
+const planKey=n=>{const k=planA[n]?n:(n&&planA[disp(n)])?disp(n):null;return k&&planA[k].p?k:null};
+function planNow(n,recs,les){
+  if(!PLANS)return null;const k=planKey(n);if(!k)return null;const A=planA[k],P=PLANS[A.p];if(!P)return null;
+  let i=Math.max(0,Math.min(A.b,P.d.length-1));const td=today(),days={};
+  if(A.stop)return{pid:A.p,i,box:P.d[i],title:P.t,stop:true};
+  const day=d=>(days[d]??={les:[],near:[],far:[]});
+  for(const r of recs){if(r.reader!==n||r.at<A.at)continue;const d=dayKey(r.at);if(d>=td)continue;
+    for(const x of["near","far"])if(r[x]&&!r[x].skipped&&r[x].from!=null)day(d)[x].push(r[x])}
+  for(const l of les)if(l.student===n&&l.at>=A.at&&l.day<td&&!isExam(l))day(l.day).les.push(l);
+  for(const d of Object.keys(days).sort()){const o=days[d],B=P.d[i],strict=d>=STRICT_FROM;
+    const bad=x=>o[x].some(q=>rateOf(q)===4);
+    const lesOk=!B[2]||o.les.some(l=>l.verdict!=="redo");
+    const miss=strict&&((B[3]&&!o.near.length)||(B[4]&&!o.far.length));
+    const ok=lesOk&&!bad("near")&&!bad("far")&&!miss&&(B[2]||o.near.length+o.far.length>0);
+    if(ok&&i<P.d.length-1){i++;for(let x=B[2]?o.les.filter(l=>l.verdict!=="redo").length-1:0;x>0&&P.d[i][2]&&i<P.d.length-1;x--)i++}}
+  return{pid:A.p,i,box:P.d[i],title:P.t}
+}
+/* the last surah (lowest index) the student has memorized, and whether he holds only its first part */
+function reachOf(n){
+  const man=hifz[n];if(man&&typeof man==="object"&&man.s!=null)return{s:man.s,part:false,src:"يدوي"};
+  const pl=planNow(n,planEv.recs||[],planEv.lessons||[]);
+  if(pl){const[, ,les,near,far]=pl.box;let s=null,part=false;
+    /* the box's lesson is the next thing to memorize: he holds everything before its first ayah */
+    if(les){if(les[1]>1){s=les[0];part=true}else s=les[0]+1}
+    else if(near)s=near[2];else if(far)s=far[2];
+    if(s!=null)return{s:Math.max(0,Math.min(LAST,s)),part,src:pl.title+(pl.stop?" · الدرس موقوف":""),lesson:les&&!pl.stop?les:null}}
+  /* no plan: the furthest surah he has recited in the دفتر */
+  let low=null;for(const r of planEv.recs||[])if(r.reader===n)for(const x of["near","far"]){const p=r[x];if(p&&!p.skipped&&p.from!=null){const m=Math.min(p.from,p.to);if(low==null||m<low)low=m}}
+  return low!=null?{s:low,part:false,src:"من تسميعه في الدفتر"}:null;
+}
+const planRange=r=>{if(!r)return"";const[s1,a1,s2,a2]=r;return s1===s2?`${SURAH[s1]} ${nf(a1)}–${nf(a2)}`:`${SURAH[s1]} ${nf(a1)} – ${SURAH[s2]} ${nf(a2)}`};
+const reachTxt=R=>R?`${R.part?"أول ":""}سورة ${SURAH[R.s]}`:"غير معروف";
+
+/* ---------- data: kept on the phone, synced with the دفتر's Apps Script project ---------- */
 const API=window.TASMEE_API||"";
 let DEV=LS.get("tasmee-dev","");if(!DEV){DEV=Math.random().toString(36).slice(2)+Date.now().toString(36);LS.set("tasmee-dev",DEV)}
 let pin=LS.get("tq-pin","")||LS.get("tasmee-tpin","");
@@ -165,168 +246,182 @@ let D=LS.get("tq-data",{hifz:{},sessions:{},weeks:{}}),pend=LS.get("tq-pend",[])
 function api(fn,...a){if(!API)return Promise.reject(new Error("no-api"));
   return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args:a})})
   .then(r=>{if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.err)||"server");return j.res})}
-function sync(){hifz=D.hifz||{};weeks=D.weeks||{};sessions=Object.entries(D.sessions||{}).map(([id,v])=>({id,...v}))}
+function sync(){hifz=D.hifz||{};weeks=D.weeks||{};sessions=Object.entries(D.sessions||{}).filter(([,v])=>v&&v.from!=null).map(([id,v])=>({id,...v}))}
 function apply(o){const m=o.k==="s"?D.sessions:o.k==="h"?D.hifz:D.weeks;if(o.v==null)delete m[o.id];else m[o.id]=o.v}
-function note(){const el=$("#note");el.textContent=pend.length?`${nf(pend.length)} تعديل في جوالك ينتظر الاتصال، وسيُرسل تلقائيًا`:""}
+function note(){$("#note").textContent=pend.length?`${nf(pend.length)} تعديل في جوالك ينتظر الاتصال، وسيُرسل تلقائيًا`:""}
 function op(k,id,v){const o={k,id,v};apply(o);pend.push(o);LS.set("tq-data",D);LS.set("tq-pend",pend);sync();note();render();flush()}
-function put(col,id,obj){if(col==="students")op("h",id,obj.hifz);else if(col==="weeks")op("w",id,obj.picks);else op("s",id,obj)}
-function del(col,id){op("s",id,null)}
-const setupMsg=e=>/unknown function|missing function/.test(String(e&&e.message))?"أضف ملف Tadqiq.gs إلى مشروع Apps Script ثم انشر إصدارًا جديدًا (التفاصيل في README)":"";
+const setupMsg=e=>/unknown function|missing function|not allowed|غير معروف/i.test(String(e&&e.message))?"لم يُضف ملف Tadqiq.gs إلى مشروع Apps Script بعد، فالتدقيقات محفوظة في جوالك فقط حتى يُضاف":"";
 async function flush(){
   if(busy||!pend.length||!pin)return;busy=true;const batch=pend.slice();
-  try{await api("tqSave",pin,batch);pend=pend.slice(batch.length);LS.set("tq-pend",pend)}
-  catch(e){if(/pin/.test(e.message))return lock();const m=setupMsg(e);if(m)$("#note").textContent=m}
-  finally{busy=false;if(pend.length===0)note()}
+  try{await api("tqSave",pin,batch);pend=pend.slice(batch.length);LS.set("tq-pend",pend);note()}
+  catch(e){if(/^pin/.test(e.message)){busy=false;return lock()}const m=setupMsg(e);if(m)$("#note").textContent=m}
+  finally{busy=false}
 }
-function lock(){pin="";LS.set("tq-pin","");busy=false;route={v:"pin"};render()}
-/* the page shows what the phone already has at once; the two requests run side by side and repaint when they land */
+function lock(){pin="";LS.set("tq-pin","");route={v:"pin"};render()}
 const soft=()=>{if(route.v!=="audit"&&route.v!=="pin")render()};
-let rBusy=false,dBusy=false;
+let rBusy=false,dBusy=false,pBusy=false;
 async function loadRoster(){if(rBusy)return;rBusy=true;
   try{const p=await api("getPublic",DEV,today(),"");if(p&&p.roster){const r=p.roster.slice().sort((a,b)=>a.localeCompare(b,"ar"));
-    const ch=JSON.stringify(r)!==JSON.stringify(STU.map(x=>x.n));LS.set("tq-roster",r);STU=r.map(n=>({id:n,n}));if(ch)soft()}}
-  catch(e){if(!STU.length&&route.v!=="pin")$("#view").innerHTML=`<p style="text-align:center;color:var(--mu);padding:40px 10px">تعذّر الاتصال. تأكد من الإنترنت ثم أعد فتح التطبيق.</p>`}
+    const ch=JSON.stringify(r)!==JSON.stringify(roster);roster=r;LS.set("tq-roster",r);if(ch)soft()}}
+  catch(e){if(!roster.length&&route.v!=="pin")$("#view").innerHTML=`<p class="empty">تعذّر الاتصال. تأكد من الإنترنت ثم أعد فتح التطبيق.</p>`}
   finally{rBusy=false}}
+async function loadPlans(){if(pBusy)return;pBusy=true;
+  try{
+    const day=LS.get("tq-plansday","");
+    if(!PLANS||day!==today()){const t=await fetch("../tasmee/index.html",{cache:"no-cache"}).then(r=>r.text());
+      const m=t.match(/\nconst PLANS=(\{.*?\});\n/);if(m){PLANS=JSON.parse(m[1]);LS.set("tq-plansdef",PLANS);LS.set("tq-plansday",today())}}
+    const r=await api("planPublic");if(r){planA=normPlans(r.anchors);planEv=r.events||{recs:[],lessons:[]};LS.set("tq-anchors",planA);LS.set("tq-events",planEv);soft()}
+  }catch(e){}finally{pBusy=false}}
 async function loadData(){if(dBusy||!pin)return;dBusy=true;
   try{const d=await api("tqGet",pin);D={hifz:d.hifz||{},sessions:d.sessions||{},weeks:d.weeks||{}};pend.forEach(apply);LS.set("tq-data",D);sync();note();soft();flush()}
-  catch(e){if(/pin/.test(e.message)){dBusy=false;return lock()}$("#note").textContent=setupMsg(e)||(pend.length?$("#note").textContent:"تعذّر الاتصال، تُعرض آخر نسخة في جوالك")}
+  catch(e){if(/^pin/.test(e.message)){dBusy=false;return lock()}$("#note").textContent=setupMsg(e)||(pend.length?$("#note").textContent:"تعذّر الاتصال، تُعرض آخر نسخة في جوالك")}
   finally{dBusy=false;loaded=true}}
-function load(){loadRoster();if(pin)loadData();else if(route.v!=="pin"){route={v:"pin"};render()}}
-function boot(){sync();note();if(!pin)route={v:"pin"};render();load()}
-setInterval(flush,10000);addEventListener("online",()=>setTimeout(flush,500));
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&pin){loadRoster();if(!pend.length)loadData()}});
+function load(){loadRoster();loadPlans();if(pin)loadData();else if(route.v!=="pin"){route={v:"pin"};render()}}
 
 /* ---------- derived ---------- */
-const ofStu=id=>sessions.filter(s=>s.sid===id).sort((a,b)=>(b.date+(b.at||0)).localeCompare(a.date+(a.at||0)));
-const memorized=id=>{const n=hifz[id]||30;return Array.from({length:n},(_,i)=>30-i)};
-function lastPts(id){const m={};ofStu(id).slice().reverse().forEach(s=>Object.entries(s.juz||{}).forEach(([k,v])=>m[k]=pts(v)));return m}
-function cycle(){const c=STU.map(s=>ofStu(s.id).length),min=c.length?Math.min(...c):0;return{no:min+1,done:c.filter(x=>x>min).length,cnt:c,min}}
+const ofStu=n=>sessions.filter(s=>s.sid===n).sort((a,b)=>(b.date+String(b.at||0).padStart(15,"0")).localeCompare(a.date+String(a.at||0).padStart(15,"0")));
+const daysOf=n=>[...new Set(ofStu(n).map(s=>s.date))];
+function cycle(){const c=roster.map(n=>daysOf(n).length?1:0);return{done:c.filter(Boolean).length}}
 
 /* ---------- views ---------- */
-let route={v:"home"},draft=LS.get("tq-draft",null),act=null,openHist=null,armed=null;
+let route={v:"home"},draft=LS.get("tq-draft",null),armed=null,openHist=null;
+if(draft&&draft.from===undefined)draft=null;
 const go=r=>{route=r;armed=null;openHist=null;render();scrollTo(0,0)};
 $("#bk").onclick=()=>route.v==="audit"?go({v:"stu",id:route.id}):go({v:"home"});
 function render(){
-  $("#bk").hidden=route.v==="home";
+  $("#bk").hidden=route.v==="home"||route.v==="pin";
   document.querySelector(".savebar")?.remove();
   if(route.v==="pin")return pinView();
-  if(!STU.length){$("#view").innerHTML=`<p style="text-align:center;color:var(--mu);padding:40px 10px">${API?"جارٍ التحميل…":"ضع رابط مشروعك في config.js"}</p>`;return}
-  if(route.v==="stu")return stuView();
-  if(route.v==="audit")return auditView();
-  homeView();
+  if(!roster.length){$("#ttl").textContent="تدقيق المحفوظ";$("#view").innerHTML=`<p class="empty">${API?"جارٍ التحميل…":"ضع رابط المشروع في config.js"}</p>`;return}
+  if(route.v==="stu"&&roster.includes(route.id))return stuView();
+  if(route.v==="audit"&&roster.includes(route.id))return auditView();
+  route={v:"home"};homeView();
 }
 function pinView(){
-  $("#ttl").textContent="تدقيق المحفوظ";$("#sub").textContent="للمعلم";$("#bk").hidden=true;
+  $("#ttl").textContent="تدقيق المحفوظ";$("#sub").textContent="للمعلم";
   $("#view").innerHTML=`<div class="card" style="text-align:center;margin-top:30px"><h2 style="font-family:var(--q);color:var(--g);margin:4px 0">رمز المعلم</h2>
-  <p style="color:var(--mu);font-size:14px;margin:0 0 14px">نفس رمز دفتر التسميع. يُطلب مرة واحدة على هذا الجوال.</p>
+  <p style="color:var(--mu);font-size:14px;margin:0 0 14px">نفس رمز دفتر التسميع، يُطلب مرة واحدة على هذا الجوال.</p>
   <input id="pn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="width:160px;text-align:center;font-size:24px;letter-spacing:8px;padding:10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg)">
   <p id="pm" style="color:var(--rI);font-size:13px;min-height:1.4em;margin:8px 0"></p><button class="btn" id="pok">دخول</button></div>`;
-  const go2=async()=>{const m=$("#pm"),v=$("#pn").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
+  const ok=async()=>{const m=$("#pm"),v=$("#pn").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
     if(!/^\d{4}$/.test(v))return m.textContent="الرمز ٤ أرقام";m.textContent="جارٍ التحقق…";let r;
     try{r=await api("checkPin",v)}catch(e){return m.textContent="تعذّر الاتصال"}
-    if(!r||!r.ok)return m.textContent=r&&r.locked?"محاولات كثيرة، انتظر ١٥ دقيقة":"الرمز غير صحيح";
-    pin=v;LS.set("tq-pin",v);route={v:"home"};render();loadData();if(!STU.length)loadRoster()};
-  $("#pok").onclick=go2;$("#pn").onkeydown=e=>{if(e.key==="Enter")go2()};
+    if(!r||!r.ok)return m.textContent=r&&r.locked?"محاولات كثيرة، انتظر قليلًا ثم حاول":"الرمز غير صحيح";
+    pin=v;LS.set("tq-pin",v);route={v:"home"};render();loadData();if(!roster.length)loadRoster()};
+  $("#pok").onclick=ok;$("#pn").onkeydown=e=>{if(e.key==="Enter")ok()};
 }
 function homeView(){
-  $("#ttl").textContent="تدقيق المحفوظ";$("#sub").textContent="حلقة معاذ بن جبل";
-  const wk=wkOf(today()),picks=weeks[wk]||[],C=cycle();
-  const slot=i=>{const id=picks[i];
-    if(!id)return `<button class="slot empty" data-pick="${i}">+ اختر طالبًا</button>`;
-    const s=ofStu(id).find(x=>wkOf(x.date)===wk),sm=s&&sumOf(s);
-    return `<div class="slot"><button class="x" data-unpick="${i}" aria-label="أزل">×</button><span class="n">${esc(short(nameOf(id)))}</span>
-      ${sm?`<span>${pill(sm.avg)}</span><button class="go dn" data-stu="${esc(id)}">دُقّق ${esc(shortD(s.date))}</button>`:`<button class="go" data-start="${esc(id)}">ابدأ التدقيق</button>`}</div>`};
-  const rows=STU.slice().sort((a,b)=>C.cnt[STU.indexOf(a)]-C.cnt[STU.indexOf(b)]||a.n.localeCompare(b.n,"ar")).map(st=>{
-    const s=ofStu(st.id)[0],sm=s&&sumOf(s),fresh=C.cnt[STU.indexOf(st)]<=C.min;
-    return `<li><button data-stu="${esc(st.id)}"><i class="dot${fresh?"":" ok"}"></i><span class="nm">${esc(st.n)}<span class="dt">${s?"آخر تدقيق "+esc(shortD(s.date))+" · "+nf(sm.n)+" أجزاء":"لم يُدقَّق بعد"}</span></span>${sm?pill(sm.avg):""}</button></li>`}).join("");
+  $("#ttl").textContent="تدقيق المحفوظ";$("#sub").textContent="طالبان كل أسبوع حتى تمرّ على الحلقة";
+  const td=today(),wk=wkOf(td),picks=(weeks[wk]||[]).filter(n=>roster.includes(n)),C=cycle();
+  const slot=i=>{const n=picks[i];
+    if(!n)return `<button class="slot empty" data-pick="${i}">+ اختر طالبًا</button>`;
+    const list=ofStu(n),todays=list.filter(s=>s.date===td),wd=new Set(list.filter(s=>wkOf(s.date)===wk).map(s=>s.date)).size,R=reachOf(n);
+    return `<div class="slot"><button class="x" data-unpick="${i}" aria-label="أزل من هذا الأسبوع">×</button><span class="n">${esc(disp(n))}</span>
+      <span class="w">واصل: ${esc(reachTxt(R))}<br>${wd?`دُقّق ${nf(wd)} ${wd===1?"يوم":"أيام"} هذا الأسبوع`:"لم يُدقَّق هذا الأسبوع"}</span>
+      ${todays.length?`<button class="go dn" data-stu="${esc(n)}">دُقّق اليوم ✓</button>`:`<button class="go" data-start="${esc(n)}">دقّق اليوم</button>`}</div>`};
+  const order=roster.slice().sort((a,b)=>(daysOf(a).length?1:0)-(daysOf(b).length?1:0)||a.localeCompare(b,"ar"));
   $("#view").innerHTML=`
   <div class="tdtop"><div class="h"><b>طالبا هذا الأسبوع</b><span>أسبوع ${esc(shortD(wk))}</span></div><div class="slots">${slot(0)}${slot(1)}</div>
-    <div class="tseg">${STU.map((_,i)=>`<i class="${i<C.done?"d":""}"></i>`).join("")}</div><div class="tleg"><span>الدورة ${nf(C.no)}</span><span>دُقّق ${nf(C.done)} من ${nf(STU.length)}</span></div></div>
-  <div class="lbl"><span>الطلاب</span><small><i class="dot" style="display:inline-block"></i> لم يُدقَّق في هذه الدورة</small></div>
-  <div class="card" style="padding:4px 14px"><ul class="slist">${rows}</ul></div>`;
+    <div class="tseg">${roster.map((_,i)=>`<i class="${i<C.done?"d":""}"></i>`).join("")}</div><div class="tleg"><span>مرّ التدقيق على</span><span>${nf(C.done)} من ${nf(roster.length)}</span></div></div>
+  <div class="lbl"><span>الطلاب</span><small><i class="dot" style="display:inline-block"></i> لم يُدقَّق بعد</small></div>
+  <div class="card" style="padding:4px 14px"><ul class="slist">${order.map(n=>{const s=ofStu(n)[0],R=reachOf(n);
+    return `<li><button data-stu="${esc(n)}"><i class="dot${s?" ok":""}"></i><span class="nm">${esc(disp(n))}<span class="dt">واصل: ${esc(reachTxt(R))}${s?" · آخر تدقيق "+esc(shortD(s.date)):""}</span></span>${s?pill(s):""}</button></li>`}).join("")}</ul></div>`;
 }
 function picker(i){
-  const wk=wkOf(today()),picks=weeks[wk]||[],C=cycle();
-  const list=STU.filter(s=>!picks.includes(s.id)).sort((a,b)=>C.cnt[STU.indexOf(a)]-C.cnt[STU.indexOf(b)]||a.n.localeCompare(b.n,"ar"));
-  sheet(`<h3>اختر طالبًا</h3><p style="margin:0 0 6px;font-size:13px;color:var(--mu)">من لم يُدقَّق في هذه الدورة أولًا</p><ul class="slist">${list.map(st=>{const s=ofStu(st.id)[0];return `<li><button data-choose="${esc(st.id)}"><i class="dot${C.cnt[STU.indexOf(st)]<=C.min?"":" ok"}"></i><span class="nm">${esc(st.n)}<span class="dt">${s?"آخر تدقيق "+esc(shortD(s.date)):"لم يُدقَّق بعد"}</span></span></button></li>`}).join("")}</ul>`,
-  id=>{const p=(weeks[wk]||[]).slice();p[i]=id;put("weeks",wk,{picks:p.filter(Boolean)})});
+  const wk=wkOf(today()),picks=weeks[wk]||[];
+  const list=roster.filter(n=>!picks.includes(n)).sort((a,b)=>(daysOf(a).length?1:0)-(daysOf(b).length?1:0)||a.localeCompare(b,"ar"));
+  sheet(`<h3>اختر طالبًا</h3><p style="margin:0 0 6px;font-size:13px;color:var(--mu)">الذين لم يُدقَّقوا أولًا</p><ul class="slist">${list.map(n=>{const s=ofStu(n)[0];return `<li><button data-choose="${esc(n)}"><i class="dot${s?" ok":""}"></i><span class="nm">${esc(disp(n))}<span class="dt">واصل: ${esc(reachTxt(reachOf(n)))}${s?" · آخر تدقيق "+esc(shortD(s.date)):""}</span></span></button></li>`}).join("")}</ul>`,
+  n=>{const p=(weeks[wk]||[]).filter(x=>roster.includes(x));p[i]=n;op("w",wk,p.filter(Boolean).slice(0,2))});
+}
+function reachPicker(n){
+  const R=reachOf(n);
+  sheet(`<h3>وين واصل ${esc(disp(n))}؟</h3><p style="margin:0 0 10px;font-size:13px;color:var(--mu)">اختر آخر سورة يحفظها. ${hifz[n]&&hifz[n].s!=null?`<button data-choose="__auto" style="color:var(--g);font-weight:700">ارجع للحساب من الدفتر</button>`:""}</p>
+  <div class="sgrid">${Array.from({length:LAST+1},(_,k)=>LAST-k).map(i=>`<button class="sch${R&&R.s===i?" end":""}" data-choose="${i}">${esc(SURAH[i])}<small>${nf(i+1)}</small></button>`).join("")}</div>`,
+  v=>op("h",n,v==="__auto"?null:{s:+v}));
 }
 function stuView(){
-  const id=route.id,n=hifz[id]||0,list=ofStu(id),lp=lastPts(id);
-  $("#ttl").textContent=short(nameOf(id));$("#sub").textContent=nameOf(id);
-  const dr=draft&&draft.sid===id;
+  const n=route.id,list=ofStu(n),R=reachOf(n),dr=draft&&draft.sid===n;
+  $("#ttl").textContent=disp(n);$("#sub").textContent=n;
   $("#view").innerHTML=`
-  ${dr?`<button class="card resume" data-resume><span>تدقيق لم يُحفظ (${nf(Object.keys(draft.juz).length)} أجزاء)</span><span>أكمِل ←</span></button>`:""}
-  <div class="card hifz"><div><b>محفوظه</b><small>${n?`من عمّ إلى ${esc(JUZ[31-n])}`:"لم يُحدَّد، فتظهر الأجزاء كلها"}</small></div>
-    <div class="step"><button data-h="-1" aria-label="أنقص">−</button><b>${n?nf(n):"—"}</b><button data-h="1" aria-label="زد">+</button></div></div>
-  <button class="btn" data-start="${esc(id)}">ابدأ تدقيقًا</button>
-  <div class="lbl"><span>آخر نتيجة في كل جزء</span></div>
-  <div class="card"><div class="jmap">${memorized(id).map(k=>`<div class="jc${k in lp?" r"+rate(lp[k]):""}"><b>${nf(k)}</b>${esc(JUZ[k])}</div>`).join("")}</div></div>
-  <div class="lbl"><span>التدقيقات</span><span>${nf(list.length)}</span></div>
-  <div class="card" style="padding:6px 14px">${list.length?`<ul class="hist">${list.map(s=>{const sm=sumOf(s);return `<li><button class="row" data-open="${esc(s.id)}"><span>${esc(showD(s.date))} <small>· ${esc(hijri(s.date))}</small><br><small>${nf(sm.n)} أجزاء · متوسط ${nf(sm.avg,1)}</small></span>${pill(sm.avg)}</button>
-    ${openHist===s.id?`<div class="det">${Object.keys(s.juz).sort((a,b)=>b-a).map(k=>`<span class="pill r${rate(pts(s.juz[k]))}">${esc(JUZ[k])}: ت${nf(s.juz[k][0]||0)} خ${nf(s.juz[k][1]||0)}</span>`).join("")}</div>${s.note?`<p style="margin:8px 0 0;font-size:14px">${esc(s.note)}</p>`:""}
-    <div class="acts"><button data-edit="${esc(s.id)}">عدّل</button><button class="del" data-del="${esc(s.id)}">${armed===s.id?"اضغط ثانية للحذف":"احذف"}</button></div>`:""}</li>`}).join("")}</ul>`:`<p style="color:var(--mu);margin:10px 0">لم يُدقَّق بعد.</p>`}</div>`;
+  ${dr?`<button class="card resume" data-resume><span>تدقيق لم يُحفظ</span><span>أكمِل ←</span></button>`:""}
+  <div class="card reach"><small>وين واصل</small><b>${esc(reachTxt(R))}</b>
+    ${R?`<small>${esc(R.src)}${R.lesson?` · درسه الحالي: ${esc(planRange(R.lesson))}`:""}</small>`:`<small>ما له خطة في الدفتر ولا تسميع، حدّده أنت</small>`}
+    <button class="set" data-reach>${R?"غيّر يدويًا":"حدّد وين واصل"}</button></div>
+  <button class="btn" data-start="${esc(n)}">دقّق الآن</button>
+  <div class="lbl"><span>التدقيقات</span><small>${nf(list.length)}</small></div>
+  <div class="card" style="padding:6px 14px">${list.length?`<ul class="hist">${list.map(s=>`<li><button class="row" data-open="${esc(s.id)}"><span><span class="rg">${esc(rangeTxt(s))}</span> <small>${esc(amtTxt(s))}</small><br><small>${esc(showD(s.date))} · ${esc(hijri(s.date))}</small></span>${pill(s)}</button>
+    ${openHist===s.id?`<div class="det"><span class="pill r3">تردد ${nf(s.hes||0)}</span><span class="pill r4">خطأ ${nf(s.err||0)}</span>${s.q!=null?`<span class="qp">القراءة: ${QUAL[s.q]}</span>`:""}</div>${s.note?`<p style="margin:8px 0 0;font-size:14px">${esc(s.note)}</p>`:""}
+    <div class="acts"><button data-edit="${esc(s.id)}">عدّل</button><button class="del" data-del="${esc(s.id)}">${armed===s.id?"اضغط ثانية للحذف":"احذف"}</button></div>`:""}</li>`).join("")}</ul>`:`<p style="color:var(--mu);margin:10px 0">لم يُدقَّق بعد.</p>`}</div>`;
 }
-function startAudit(id,from){
-  if(!from&&draft&&draft.sid===id){go({v:"audit",id});return}
-  draft=from?{id:from.id,sid:id,date:from.date,juz:JSON.parse(JSON.stringify(from.juz)),note:from.note||"",at:from.at}:{id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sid:id,date:today(),juz:{},note:""};
-  act=null;LS.set("tq-draft",draft);go({v:"audit",id});
+function startAudit(n,from){
+  if(!from&&draft&&draft.sid===n)return go({v:"audit",id:n});
+  draft=from?{id:from.id,sid:n,date:from.date,from:from.from,to:from.to,hes:from.hes||0,err:from.err||0,q:from.q??null,note:from.note||"",at:from.at}
+    :{id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sid:n,date:today(),from:null,to:null,hes:0,err:0,q:null,note:""};
+  LS.set("tq-draft",draft);go({v:"audit",id:n});
 }
+/* surahs he holds, from الناس back to where he reached, grouped by juz */
+function surahGroups(n){const R=reachOf(n),low=R?R.s:0,g=[];
+  for(let i=LAST;i>=low;i--){const k=juzOfSurah(i);let G=g[g.length-1];if(!G||G.k!==k)g.push(G={k,s:[]});G.s.push(i)}return{g,R}}
 function auditView(){
-  const d=draft;if(!d||d.sid!==route.id)return go({v:"stu",id:route.id});
-  $("#ttl").textContent=short(nameOf(d.sid));$("#sub").textContent="تدقيق المحفوظ";
-  const ks=Object.keys(d.juz).sort((a,b)=>b-a);if(act&&!(act in d.juz))act=null;
-  const v=act?d.juz[act]:null,sm=sumOf(d);
+  const d=draft;if(!d||d.sid!==route.id){draft=null;return go({v:"stu",id:route.id})}
+  const n=d.sid,{g,R}=surahGroups(n),has=d.from!=null,p={from:d.from,to:d.to??d.from,hes:d.hes,err:d.err};
+  const lo=has?Math.min(p.from,p.to):-1,hi=has?Math.max(p.from,p.to):-1;
+  $("#ttl").textContent=disp(n);$("#sub").textContent="واصل: "+reachTxt(R);
   $("#view").innerHTML=`
-  <div class="card dateRow"><span>تاريخ التدقيق<small style="display:block;font-size:12px;color:var(--mu)">اضغط التاريخ لتغييره</small></span><label class="dv"><b id="dg">${esc(FGy.format(pd(d.date)))}</b><small id="dh">${esc(hijri(d.date))}</small><input type="date" id="dt" value="${esc(d.date)}" aria-label="غيّر تاريخ التدقيق"></label></div>
-  ${act?`<div class="card live"><div class="top"><b>${esc(JUZ[act])}</b><small>الجزء ${nf(act)}</small></div>
-    <div class="steppers"><div class="st h"><div class="k">تردد</div><div class="v" id="vt">${nf(v[0])}</div><div class="pm"><button data-c="0,-1" aria-label="أنقص التردد">−</button><button class="plus" data-c="0,1" aria-label="زد التردد">+</button></div></div>
-    <div class="st e"><div class="k">خطأ · بترددين</div><div class="v" id="ve">${nf(v[1])}</div><div class="pm"><button data-c="1,-1" aria-label="أنقص الخطأ">−</button><button class="plus" data-c="1,1" aria-label="زد الخطأ">+</button></div></div></div>
-    <div class="verdict r${rate(pts(v))}" id="lp">${RATES[rate(pts(v))]}<small style="display:block;font-weight:400;font-size:12px;opacity:.8">${nf(pts(v))} نقاط في هذا الجزء</small></div></div>`:""}
-  <div class="lbl"><span>${act?"اسأله في جزء آخر":"اضغط الجزء الذي تسأله فيه"}</span><small>${nf(memorized(d.sid).length)} أجزاء محفوظة</small></div>
-  <div class="card"><div class="sgrid">${memorized(d.sid).map(k=>`<button data-j="${k}" class="sch${k==act?" end":k in d.juz?" in":""}">${esc(JUZ[k])}<small>${nf(k)}</small></button>`).join("")}</div></div>
-  ${ks.length?`<div class="lbl"><span>سُئل فيها</span><small>${nf(ks.length)}</small></div><div class="card" style="padding:4px 12px 4px 4px"><ul class="done">${ks.map(k=>`<li><button class="sel" data-j="${k}"><span>${esc(JUZ[k])} <small>ت${nf(d.juz[k][0])} · خ${nf(d.juz[k][1])}</small></span>${pill(pts(d.juz[k]))}</button><button class="rm" data-rm="${k}" aria-label="أزل الجزء">×</button></li>`).join("")}</ul></div>`:""}
-  <div class="lbl"><span>ملاحظة</span><small>اختياري</small></div><textarea id="nt" placeholder="مثلًا: يحتاج مراجعة أول سورة الملك">${esc(d.note)}</textarea>
+  <div class="card dateRow"><span>التاريخ<small style="display:block;font-size:12px;color:var(--mu)">اضغطه لتغييره</small></span><label class="dv"><b id="dg">${esc(FGy.format(pd(d.date)))}</b><small id="dh">${esc(hijri(d.date))}</small><input type="date" id="dt" value="${esc(d.date)}" aria-label="غيّر التاريخ"></label></div>
+  <div class="lbl"><span>${!has?"من أي سورة بدأ؟":d.to==null?"إلى أي سورة وصل؟ (أو اضغط نفسها)":"المقطع"}</span><small>${R?"من محفوظه":"كل السور"}</small></div>
+  ${has?`<div class="card rng"><div><b>${esc(rangeTxt(p))}</b><br><small>${esc(amtTxt(p))}</small></div><button data-clr>غيّر المقطع</button></div>`:""}
+  ${!has||d.to==null?`<div class="card">${g.map(G=>`<button class="jh" data-juz="${G.k}"><b>الجزء ${nf(G.k)} (${esc(JUZ_NAMES[G.k])})</b><small>اضغط لاختياره كاملًا</small></button><div class="sgrid">${G.s.map(i=>`<button data-s="${i}" class="sch${i===d.from?" end":""}${R&&R.part&&i===R.s?" part":""}">${esc(SURAH[i])}<small>${R&&R.part&&i===R.s?"أولها":nf(i+1)}</small></button>`).join("")}</div>`).join("")}</div>`:""}
+  ${has&&d.to!=null?`<div class="card live"><div class="steppers">
+    <div class="st h"><div class="k">تردد</div><div class="v" id="vt">${nf(d.hes)}</div><div class="pm"><button data-c="hes,-1" aria-label="أنقص التردد">−</button><button class="plus" data-c="hes,1" aria-label="زد التردد">+</button></div></div>
+    <div class="st e"><div class="k">خطأ · بترددين</div><div class="v" id="ve">${nf(d.err)}</div><div class="pm"><button data-c="err,-1" aria-label="أنقص الخطأ">−</button><button class="plus" data-c="err,1" aria-label="زد الخطأ">+</button></div></div></div>
+    <div class="verdict r${rateOf(p)}" id="lp">${RATES[rateOf(p)]}<small style="display:block;font-weight:400;font-size:12px;opacity:.85">المسموح لهذا المقدار ${nf(allowOf(p))} ${allowOf(p)===1?"تردد":"ترددات"}</small></div></div>
+  <div class="lbl"><span>جودة القراءة</span><small>تجويد ومخارج</small></div>
+  <div class="seg">${QUAL.map((q,i)=>`<button data-q="${i}" aria-pressed="${d.q===i}">${q}</button>`).join("")}</div>
+  <div class="lbl"><span>ملاحظة</span><small>اختياري</small></div><textarea id="nt" placeholder="مثلًا: يخلط بين متشابهات سورة ص">${esc(d.note)}</textarea>`:""}
   <button class="btn line" data-cancel style="margin-top:14px">ألغِ هذا التدقيق</button>`;
-  const bar=document.createElement("div");bar.className="savebar";
-  bar.innerHTML=`<div class="in"><p class="sum">${sm?`<b>${RATES[rate(sm.avg)]}</b> · ${nf(sm.n)} أجزاء · متوسط ${nf(sm.avg,1)}`:"اختر جزءًا لتبدأ"}</p><button class="btn" data-save ${sm?"":"disabled"}>احفظ التدقيق</button></div>`;
-  document.body.appendChild(bar);
+  if(has&&d.to!=null){const bar=document.createElement("div");bar.className="savebar";
+    bar.innerHTML=`<div class="in"><p class="sum" id="sm">${esc(rangeTxt(p))} · <b>${RATES[rateOf(p)]}</b></p><button class="btn" data-save>احفظ التدقيق</button></div>`;document.body.appendChild(bar);
+    $("#nt").oninput=e=>{d.note=e.target.value;LS.set("tq-draft",d)}}
   $("#dt").onchange=e=>{if(e.target.value){d.date=e.target.value;LS.set("tq-draft",d);$("#dg").textContent=FGy.format(pd(d.date));$("#dh").textContent=hijri(d.date)}};
-  $("#nt").oninput=e=>{d.note=e.target.value;LS.set("tq-draft",d)};
 }
-function bump(i,s){const v=draft.juz[act];v[i]=Math.max(0,(v[i]||0)+s);LS.set("tq-draft",draft);
-  $("#vt").textContent=nf(v[0]);$("#ve").textContent=nf(v[1]);const p=pts(v),lp=$("#lp");lp.className="verdict r"+rate(p);lp.innerHTML=`${RATES[rate(p)]}<small style="display:block;font-weight:400;font-size:12px;opacity:.8">${nf(p)} نقاط في هذا الجزء</small>`;
-  const sm=sumOf(draft);document.querySelector(".savebar .sum").innerHTML=`<b>${RATES[rate(sm.avg)]}</b> · ${nf(sm.n)} أجزاء · متوسط ${nf(sm.avg,1)}`;
-  const li=document.querySelector(`.done [data-j="${act}"]`);if(li)li.innerHTML=`<span>${esc(JUZ[act])} <small>ت${nf(v[0])} · خ${nf(v[1])}</small></span>${pill(p)}`}
-async function save(){const d=draft,id=d.id,sid=d.sid;
-  await put("sessions",id,{sid,date:d.date,juz:d.juz,note:d.note.trim(),at:d.at||Date.now()});
-  draft=null;LS.set("tq-draft",null);toast("حُفظ التدقيق");go({v:"stu",id:sid})}
+function bump(k,s){const d=draft;d[k]=Math.max(0,(d[k]||0)+s);LS.set("tq-draft",d);const p={from:d.from,to:d.to,hes:d.hes,err:d.err},r=rateOf(p);
+  $("#vt").textContent=nf(d.hes);$("#ve").textContent=nf(d.err);const lp=$("#lp");lp.className="verdict r"+r;lp.firstChild.textContent=RATES[r];
+  $("#sm").innerHTML=`${esc(rangeTxt(p))} · <b>${RATES[r]}</b>`}
+function save(){const d=draft;if(d.from==null||d.to==null)return;
+  op("s",d.id,{sid:d.sid,date:d.date,from:d.from,to:d.to,hes:d.hes,err:d.err,q:d.q,note:d.note.trim(),at:d.at||Date.now()});
+  const n=d.sid;draft=null;LS.set("tq-draft",null);toast("حُفظ التدقيق");go({v:"stu",id:n})}
 
 /* ---------- sheet + toast ---------- */
 let onChoose=null;
 function sheet(html,cb){$("#sheetIn").innerHTML=html;onChoose=cb;$("#sheet").hidden=false}
-$("#sheet").onclick=e=>{const c=e.target.closest("[data-choose]");if(c){onChoose&&onChoose(c.dataset.choose)}if(c||e.target.id==="sheet")$("#sheet").hidden=true};
+$("#sheet").onclick=e=>{const c=e.target.closest("[data-choose]");if(c){$("#sheet").hidden=true;onChoose&&onChoose(c.dataset.choose);return}if(e.target.id==="sheet")$("#sheet").hidden=true};
 let tt;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
 
 /* ---------- taps ---------- */
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t||t.closest("#sheet"))return;const ds=t.dataset;
-  if(ds.pick)return picker(+ds.pick);
-  if(ds.unpick){const wk=wkOf(today()),p=(weeks[wk]||[]).slice();p.splice(+ds.unpick,1);return put("weeks",wk,{picks:p})}
-  if(ds.stu)return go({v:"stu",id:ds.stu});
-  if(ds.start)return startAudit(ds.start);
-  if("resume" in ds)return go({v:"audit",id:route.id});
-  if(ds.h){const cur=hifz[route.id]||0,nx=Math.min(30,Math.max(1,(cur||30)+ +ds.h));if(nx!==cur)put("students",route.id,{hifz:nx});return}
-  if(ds.open){openHist=openHist===ds.open?null:ds.open;armed=null;return render()}
-  if(ds.edit){const s=sessions.find(x=>x.id===ds.edit);if(s)startAudit(s.sid,s);return}
-  if(ds.del){if(armed!==ds.del){armed=ds.del;return render()}armed=null;openHist=null;del("sessions",ds.del);return toast("حُذف")}
-  if(ds.j){const k=ds.j;if(!(k in draft.juz))draft.juz[k]=[0,0];act=k;LS.set("tq-draft",draft);render();document.querySelector(".live")?.scrollIntoView({block:"nearest"});return}
-  if(ds.rm){delete draft.juz[ds.rm];if(act===ds.rm)act=null;LS.set("tq-draft",draft);return render()}
-  if(ds.c){const[i,s]=ds.c.split(",").map(Number);return bump(i,s)}
-  if("save" in ds)return save();
-  if("cancel" in ds){if(t.dataset.sure){const sid=draft.sid;draft=null;LS.set("tq-draft",null);return go({v:"stu",id:sid})}t.dataset.sure=1;t.textContent="اضغط ثانية للإلغاء";return}
+  if(ds.pick!=null)return picker(+ds.pick);
+  if(ds.unpick!=null){const wk=wkOf(today()),p=(weeks[wk]||[]).filter(x=>roster.includes(x));p.splice(+ds.unpick,1);return op("w",wk,p)}
+  if(ds.stu!=null)return go({v:"stu",id:ds.stu});
+  if(ds.start!=null)return startAudit(ds.start);
+  if(ds.resume!=null)return go({v:"audit",id:route.id});
+  if(ds.reach!=null)return reachPicker(route.id);
+  if(ds.open!=null){openHist=openHist===ds.open?null:ds.open;armed=null;return render()}
+  if(ds.edit!=null){const s=sessions.find(x=>x.id===ds.edit);if(s)startAudit(s.sid,s);return}
+  if(ds.del!=null){if(armed!==ds.del){armed=ds.del;return render()}armed=null;openHist=null;op("s",ds.del,null);return toast("حُذف")}
+  if(!draft)return;
+  if(ds.s!=null){const i=+ds.s;if(draft.from==null||draft.to!=null){draft.from=i;draft.to=null}else draft.to=i;LS.set("tq-draft",draft);return render()}
+  if(ds.juz!=null){const G=surahGroups(draft.sid).g.find(x=>x.k===+ds.juz);if(G){draft.from=G.s[0];draft.to=G.s[G.s.length-1];LS.set("tq-draft",draft);render()}return}
+  if(ds.clr!=null){draft.from=null;draft.to=null;LS.set("tq-draft",draft);return render()}
+  if(ds.c!=null){const[k,s]=ds.c.split(",");return bump(k,+s)}
+  if(ds.q!=null){draft.q=draft.q===+ds.q?null:+ds.q;LS.set("tq-draft",draft);document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.q===draft.q)));return}
+  if(ds.save!=null)return save();
+  if(ds.cancel!=null){if(t.dataset.sure){const n=draft.sid;draft=null;LS.set("tq-draft",null);return go({v:"stu",id:n})}t.dataset.sure=1;t.textContent="اضغط ثانية للإلغاء";return}
 });
-boot();
+setInterval(flush,10000);addEventListener("online",()=>setTimeout(flush,500));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&pin){loadRoster();loadPlans();if(!pend.length)loadData()}});
+sync();note();if(!pin)route={v:"pin"};render();load();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>

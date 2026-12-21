@@ -19,7 +19,8 @@ var PUSH_API_ = ["getPublic", "teacherData", "planPublic", "planAnchorsOnly", "p
   "setPin", "checkPin", "trustDevice", "trustedPin", "untrustDevice", "brandGet", "brandSet", "appUrl",
   "reportsInfo", "reportsNow", "reportsSetup", "saveExport", "importData", "deleteAll",
   "aiStatus", "aiAsk", "aiSetKey",
-  "pushKey", "pushSub", "pushUnsub", "pushTest", "pushInfo", "pushCfgSet", "pushSend", "pushRecited", "pushRemindNow"];
+  "pushKey", "pushSub", "pushUnsub", "pushTest", "pushInfo", "pushCfgSet", "pushSend", "pushRecited", "pushRemindNow",
+  "tqGet", "tqSave"];
 
 function doPost(e) {
   var out;

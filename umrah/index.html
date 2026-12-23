@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التسجيل للعمرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🕋 التسجيل للعمرة</h1>
+  <p>عبّئ بياناتك وسيتم التواصل معك بإذن الله</p>
+</header>
+<main>
+  <form class="card" id="form" novalidate>
+    <label for="name">الاسم الكامل</label>
+    <input id="name" autocomplete="name" maxlength="80">
+
+    <label>الجنس</label>
+    <div class="seg">
+      <label><input type="radio" name="gender" value="ذكر">ذكر</label>
+      <label><input type="radio" name="gender" value="أنثى">أنثى</label>
+    </div>
+
+    <div class="row">
+      <div><label for="age">العمر</label><input id="age" inputmode="numeric" maxlength="3"></div>
+      <div style="flex:2"><label for="phone">رقم الجوال</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" maxlength="14"></div>
+    </div>
+
+    <label for="nid">رقم الهوية / الإقامة</label>
+    <input id="nid" inputmode="numeric" maxlength="10">
+
+    <label for="district">الحي</label>
+    <select id="district"></select>
+    <input id="other" placeholder="اكتب اسم الحي" maxlength="40" hidden style="margin-top:8px">
+
+    <label>هل سبق أن اعتمرت؟</label>
+    <div class="seg">
+      <label><input type="radio" name="did" value="yes">نعم</label>
+      <label><input type="radio" name="did" value="no">لا، لم أعتمر</label>
+    </div>
+
+    <div id="when" hidden>
+      <label for="uyear">متى آخر عمرة؟</label>
+      <div class="row">
+        <select id="uyear"></select>
+        <select id="umonth"></select>
+      </div>
+    </div>
+
+    <p class="err" id="err" role="alert"></p>
+    <button class="full" id="send">تسجيل</button>
+    <p class="hint">بياناتك لا يطّلع عليها إلا منظّم الرحلة.</p>
+  </form>
+
+  <div class="card done" id="done" hidden>
+    <b>✓</b>
+    <h2>تم تسجيلك بنجاح</h2>
+    <p>نسأل الله أن يكتب لك العمرة ويتقبلها منك.</p>
+    <button class="ghost" id="again">تسجيل شخص آخر</button>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+const today = hijriToday();
+
+$('district').innerHTML = opt('', 'اختر الحي') + DISTRICTS.map(d => opt(d, d)).join('') + opt('__other', 'حي آخر…');
+$('uyear').innerHTML = opt('', 'السنة (هـ)') + Array.from({ length: 40 }, (_, i) => opt(today.year - i, (today.year - i) + ' هـ')).join('');
+$('umonth').innerHTML = opt('', 'الشهر (اختياري)') + HIJRI_MONTHS.map((m, i) => opt(i + 1, m)).join('');
+
+$('district').onchange = () => $('other').hidden = $('district').value !== '__other';
+document.querySelectorAll('[name=did]').forEach(r => r.onchange = () => $('when').hidden = r.value !== 'yes');
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const picked = n => document.querySelector(`[name=${n}]:checked`)?.value || '';
+  const d = {
+    name: $('name').value.trim().replace(/\s+/g, ' '),
+    gender: picked('gender'),
+    age: Number(toLatin($('age').value)),
+    phone: toLatin($('phone').value).replace(/[\s-]/g, '').replace(/^(\+?966|00966)/, '0'),
+    nid: toLatin($('nid').value).trim(),
+    district: ($('district').value === '__other' ? $('other').value : $('district').value).trim(),
+    did: picked('did'),
+    uyear: Number($('uyear').value) || 0,
+    umonth: Number($('umonth').value) || 0
+  };
+  const problem =
+    d.name.split(' ').length < 2 ? 'اكتب الاسم الأول واسم العائلة على الأقل' :
+    !d.gender ? 'اختر الجنس' :
+    !(Number.isInteger(d.age) && d.age >= 1 && d.age <= 120) ? 'اكتب العمر بشكل صحيح' :
+    !/^05\d{8}$/.test(d.phone) ? 'رقم الجوال يبدأ بـ 05 ويتكون من 10 أرقام' :
+    !/^[12]\d{9}$/.test(d.nid) ? 'رقم الهوية 10 أرقام ويبدأ بـ 1 أو 2' :
+    !d.district ? 'اختر الحي' :
+    !d.did ? 'أجب: هل سبق أن اعتمرت؟' :
+    d.did === 'yes' && !d.uyear ? 'اختر سنة آخر عمرة' : '';
+  $('err').textContent = problem;
+  if (problem) return;
+
+  if (d.did === 'no') d.uyear = d.umonth = 0;
+  $('send').disabled = true;
+  $('send').textContent = 'جارٍ الإرسال…';
+  try {
+    await api({ action: 'register', data: d });
+    $('form').hidden = true;
+    $('done').hidden = false;
+  } catch (x) {
+    $('err').textContent = x.message;
+  }
+  $('send').disabled = false;
+  $('send').textContent = 'تسجيل';
+};
+
+$('again').onclick = () => {
+  $('form').reset();
+  $('other').hidden = $('when').hidden = true;
+  $('done').hidden = true;
+  $('form').hidden = false;
+};
+</script>
+</body>
+</html>

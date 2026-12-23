@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التسجيل للعمرة</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
@@ -14,8 +14,8 @@
 </header>
 <main>
   <form class="card" id="form" novalidate>
-    <label for="name">الاسم الكامل</label>
-    <input id="name" autocomplete="name" maxlength="80">
+    <label for="name">الاسم الرباعي</label>
+    <input id="name" autocomplete="name" maxlength="80" placeholder="الاسم واسم الأب والجد والعائلة">
 
     <label>الجنس</label>
     <div class="seg">
@@ -35,19 +35,8 @@
     <select id="district"></select>
     <input id="other" placeholder="اكتب اسم الحي" maxlength="40" hidden style="margin-top:8px">
 
-    <label>هل سبق أن اعتمرت؟</label>
-    <div class="seg">
-      <label><input type="radio" name="did" value="yes">نعم</label>
-      <label><input type="radio" name="did" value="no">لا، لم أعتمر</label>
-    </div>
-
-    <div id="when" hidden>
-      <label for="uyear">متى آخر عمرة؟</label>
-      <div class="row">
-        <select id="uyear"></select>
-        <select id="umonth"></select>
-      </div>
-    </div>
+    <label for="umrah">متى آخر عمرة؟</label>
+    <input id="umrah" maxlength="60" placeholder="مثال: قبل سنتين — أو: ما اعتمرت">
 
     <p class="err" id="err" role="alert"></p>
     <button class="full" id="send">تسجيل</button>
@@ -62,20 +51,14 @@
   </div>
 </main>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=2"></script>
+<script src="common.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
 const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
-const today = hijriToday();
 
 $('district').innerHTML = opt('', 'اختر الحي') + DISTRICTS.map(d => opt(d, d)).join('') + opt('__other', 'حي آخر…');
-$('uyear').innerHTML = opt('', 'السنة (هـ)') + Array.from({ length: 40 }, (_, i) => opt(today.year - i, (today.year - i) + ' هـ')).join('');
-$('umonth').innerHTML = opt('', 'الشهر (اختياري)') + HIJRI_MONTHS.map((m, i) => opt(i + 1, m)).join('');
-
 $('district').onchange = () => $('other').hidden = $('district').value !== '__other';
-document.querySelectorAll('[name=did]').forEach(r => r.onchange = () => $('when').hidden = r.value !== 'yes');
-
 $('form').onsubmit = async e => {
   e.preventDefault();
   const picked = n => document.querySelector(`[name=${n}]:checked`)?.value || '';
@@ -86,23 +69,19 @@ $('form').onsubmit = async e => {
     phone: toLatin($('phone').value).replace(/[\s-]/g, '').replace(/^(\+?966|00966)/, '0'),
     nid: toLatin($('nid').value).trim(),
     district: ($('district').value === '__other' ? $('other').value : $('district').value).trim(),
-    did: picked('did'),
-    uyear: Number($('uyear').value) || 0,
-    umonth: Number($('umonth').value) || 0
+    umrah: $('umrah').value.trim()
   };
   const problem =
-    d.name.split(' ').length < 2 ? 'اكتب الاسم الأول واسم العائلة على الأقل' :
+    nameParts(d.name) < 4 ? 'اكتب اسمك الرباعي (الاسم واسم الأب والجد والعائلة)' :
     !d.gender ? 'اختر الجنس' :
     !(Number.isInteger(d.age) && d.age >= 1 && d.age <= 120) ? 'اكتب العمر بشكل صحيح' :
     !/^05\d{8}$/.test(d.phone) ? 'رقم الجوال يبدأ بـ 05 ويتكون من 10 أرقام' :
     !/^[12]\d{9}$/.test(d.nid) ? 'رقم الهوية 10 أرقام ويبدأ بـ 1 أو 2' :
     !d.district ? 'اختر الحي' :
-    !d.did ? 'أجب: هل سبق أن اعتمرت؟' :
-    d.did === 'yes' && !d.uyear ? 'اختر سنة آخر عمرة' : '';
+    !d.umrah ? 'اكتب متى آخر عمرة، أو اكتب: ما اعتمرت' : '';
   $('err').textContent = problem;
   if (problem) return;
 
-  if (d.did === 'no') d.uyear = d.umonth = 0;
   $('send').disabled = true;
   $('send').textContent = 'جارٍ الإرسال…';
   try {
@@ -118,7 +97,7 @@ $('form').onsubmit = async e => {
 
 $('again').onclick = () => {
   $('form').reset();
-  $('other').hidden = $('when').hidden = true;
+  $('other').hidden = true;
   $('done').hidden = true;
   $('form').hidden = false;
 };

@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>لوحة منظّم العمرة</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header><h1>🕋 لوحة المنظّم</h1><p>المسجّلون للعمرة</p></header>
@@ -37,6 +37,7 @@
         <div><label for="fu">آخر عمرة</label><select id="fu">
           <option value="">الكل</option>
           <option value="never">لم يعتمر أبداً</option>
+          <option value="unknown">كتابة غير واضحة</option>
           <option value="y0">اعتمر هذه السنة</option>
           <option value="o1">لم يعتمر منذ سنة أو أكثر</option>
           <option value="o3">لم يعتمر منذ 3 سنوات أو أكثر</option>
@@ -69,16 +70,18 @@
   </div>
 </main>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=2"></script>
+<script src="common.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
-const today = hijriToday();
 const FILTERS = ['q', 'fd', 'fg', 'a1', 'a2', 'fu'];
 let all = [], shown = [], key = '';
 
-const umrahText = r => !r.uyear ? 'لم يعتمر' : (r.umonth ? HIJRI_MONTHS[r.umonth - 1] + ' ' : '') + r.uyear + ' هـ';
-const yearsAgo = r => r.uyear ? today.year - r.uyear : Infinity;
+// السنوات المنقضية منذ آخر عمرة = ما كتبه عند التسجيل + ما مضى بعده
+function yearsAgo(r) {
+  const n = readUmrah(r.umrah, r.at);
+  return n === null ? null : n + Math.floor((Date.now() - r.at) / (354 * 864e5));
+}
 
 function matches(r) {
   const q = toLatin($('q').value.trim()), u = $('fu').value;
@@ -87,16 +90,17 @@ function matches(r) {
   if ($('fg').value && r.gender !== $('fg').value) return false;
   if ($('a1').value && r.age < +$('a1').value) return false;
   if ($('a2').value && r.age > +$('a2').value) return false;
-  if (u === 'never') return !r.uyear;
-  if (u === 'y0') return r.uyear === today.year;
+  if (u === 'never') return r.years === Infinity;
+  if (u === 'unknown') return r.years === null;
+  if (u === 'y0') return r.years === 0;
   // "منذ N سنوات أو أكثر" تشمل من لم يعتمر أبداً
-  if (u[0] === 'o') return yearsAgo(r) >= +u.slice(1);
+  if (u[0] === 'o') return r.years !== null && r.years >= +u.slice(1);
   return true;
 }
 
 const order = {
   new: (a, b) => b.at - a.at,
-  umrah: (a, b) => (a.uyear * 100 + a.umonth) - (b.uyear * 100 + b.umonth),
+  umrah: (a, b) => (b.years ?? -1) - (a.years ?? -1) || 0,
   old: (a, b) => b.age - a.age,
   name: (a, b) => a.name.localeCompare(b.name, 'ar')
 };
@@ -117,7 +121,7 @@ function render() {
     ['العدد', shown.length],
     ['ذكور', count(r => r.gender === 'ذكر')],
     ['إناث', count(r => r.gender === 'أنثى')],
-    ['لم يعتمروا أبداً', count(r => !r.uyear)],
+    ['لم يعتمروا أبداً', count(r => r.years === Infinity)],
     ['متوسط العمر', avg]
   ].map(([t, n]) => `<div class="num"><b>${n}</b><span>${t}</span></div>`).join('');
 
@@ -128,15 +132,16 @@ function render() {
   chart('ca', [['أقل من 15', 0, 14], ['15 – 24', 15, 24], ['25 – 39', 25, 39], ['40 – 59', 40, 59], ['60 فأكثر', 60, 200]]
     .map(([t, lo, hi]) => [t, count(r => r.age >= lo && r.age <= hi)]));
 
-  chart('cu', [['لم يعتمر', count(r => !r.uyear)], ['هذه السنة', count(r => yearsAgo(r) <= 0)],
-    ['قبل 1 – 2 سنة', count(r => yearsAgo(r) >= 1 && yearsAgo(r) <= 2)],
-    ['قبل 3 – 4', count(r => yearsAgo(r) >= 3 && yearsAgo(r) <= 4)],
-    ['5 فأكثر', count(r => r.uyear && yearsAgo(r) >= 5)]]);
+  chart('cu', [['لم يعتمر', count(r => r.years === Infinity)], ['هذه السنة', count(r => r.years === 0)],
+    ['قبل 1 – 2 سنة', count(r => r.years === 1 || r.years === 2)],
+    ['قبل 3 – 4', count(r => r.years === 3 || r.years === 4)],
+    ['5 فأكثر', count(r => r.years >= 5 && r.years !== Infinity)],
+    ['غير واضح', count(r => r.years === null)]]);
 
   $('rows').innerHTML = shown.map((r, i) => `<tr>
     <td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(r.gender)}</td><td>${r.age}</td>
     <td><a dir="ltr" target="_blank" rel="noopener noreferrer" href="https://wa.me/966${esc(r.phone.slice(1))}">${esc(r.phone)}</a></td>
-    <td>${esc(r.nid)}</td><td>${esc(r.district)}</td><td>${esc(umrahText(r))}</td>
+    <td>${esc(r.nid)}</td><td>${esc(r.district)}</td><td>${esc(r.umrah)}</td>
     <td>${new Date(r.at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</td>
     <td><button class="del" data-id="${esc(r.id)}">حذف</button></td></tr>`
   ).join('') || '<tr><td colspan="10">لا يوجد مسجّلون</td></tr>';
@@ -145,6 +150,7 @@ function render() {
 async function load() {
   const out = await api({ action: 'list', key });
   all = out.rows;
+  all.forEach(r => r.years = yearsAgo(r));
   const chosen = $('fd').value;
   $('fd').innerHTML = '<option value="">كل الأحياء</option>' +
     [...new Set(all.map(r => r.district))].sort((a, b) => a.localeCompare(b, 'ar')).map(d => `<option>${esc(d)}</option>`).join('');
@@ -193,7 +199,7 @@ $('excel').onclick = () => {
   const cell = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
   const text = v => '"=""' + v + '"""'; // يحافظ على الصفر في أول الجوال
   const lines = [['الاسم', 'الجنس', 'العمر', 'الجوال', 'رقم الهوية', 'الحي', 'آخر عمرة'].map(cell).join(',')]
-    .concat(shown.map(r => [cell(r.name), cell(r.gender), cell(r.age), text(r.phone), text(r.nid), cell(r.district), cell(umrahText(r))].join(',')));
+    .concat(shown.map(r => [cell(r.name), cell(r.gender), cell(r.age), text(r.phone), text(r.nid), cell(r.district), cell(r.umrah)].join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = 'المعتمرون.csv';

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة المشرف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 20px }
+.tabs button { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: none; color: var(--ink); font-weight: 600; cursor: pointer }
+.tabs button[aria-selected=true] { background: var(--kaaba); color: #f6efe0; border-color: var(--kaaba) }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px }
+.kpi b { display: block; font-size: 34px; line-height: 1.1 }
+.kpi span { color: var(--muted); font-size: 14px }
+.kpi.main { background: var(--kaaba); color: #f6efe0; border-color: var(--kaaba) }
+.kpi.main span { color: #d8cfbd }
+.kpi.main b { color: #e3b45a }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px }
+.chart { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px }
+.chart h3 { font-size: 17px; margin-bottom: 12px }
+.bar { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3.2em; gap: 10px; align-items: center; margin: 7px 0; font-size: 15px; cursor: pointer; border-radius: 8px }
+.bar:hover .fill { filter: brightness(1.1) }
+.bar .track { height: 14px; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 7px; overflow: hidden }
+.bar .fill { display: block; height: 100%; background: var(--gold); border-radius: 7px }
+.bar.hot .fill { background: var(--kaaba) }
+:root[data-theme=dark] .bar.hot .fill { background: #e3b45a }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .bar.hot .fill { background: #e3b45a } }
+.bar em { font-style: normal; text-align: end; color: var(--muted) }
+
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px }
+.filters label { margin: 0 0 4px; font-size: 14px; color: var(--muted); font-weight: 500 }
+.ages { display: flex; gap: 6px }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px }
+.count { font-weight: 700; margin-inline-end: auto }
+
+.scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 15px }
+th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle }
+th { color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap }
+td .tiny { color: var(--muted); font-size: 13px }
+.wa { color: var(--ok); font-weight: 600; text-decoration: none }
+.del { background: none; border: 0; color: var(--bad); cursor: pointer; min-height: 40px; padding: 0 6px }
+@media (max-width: 700px) {
+  table { font-size: 14px }
+  .stack thead { display: none }
+  .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line) }
+  .stack td { display: flow-root; border: 0; padding: 3px 0; padding-inline-start: 7em }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 6.5em; margin-inline-start: -7em; color: var(--muted) }
+}
+
+.set { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; max-width: 640px }
+.dlist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.dlist span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line) }
+.dlist button { border: 0; background: none; color: var(--bad); font-size: 18px; width: 32px; height: 32px; cursor: pointer }
+.row { display: flex; gap: 8px }
+.switch { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-weight: 600 }
+.switch input { width: 24px; height: 24px; min-height: 0 }
+.linkbox { display: flex; gap: 8px; margin-top: 6px }
+.linkbox input { direction: ltr; font-size: 14px }
+
+.login { max-width: 420px; margin: 30px auto }
+dialog { border: 0; border-radius: 16px; padding: 22px; max-width: 360px; background: var(--bg); color: var(--ink) }
+dialog::backdrop { background: rgb(0 0 0 / .5) }
+</style>
+</head>
+<body>
+<header class="hero"><div class="in top">
+  <div><h1 id="title">لوحة المشرف</h1><p id="sub">المسجلين في برنامج العمرة</p></div>
+  <button class="btn ghost small" id="logout" hidden style="color:#f6efe0;border-color:#5a5246">تسجيل خروج</button>
+</div></header>
+
+<main>
+  <!-- تسجيل الدخول -->
+  <form class="login" id="loginForm" hidden>
+    <h2>دخول المشرف</h2>
+    <label for="email">الإيميل</label>
+    <input id="email" type="email" autocomplete="username" dir="ltr" required>
+    <label for="pass">كلمة المرور</label>
+    <input id="pass" type="password" autocomplete="current-password" dir="ltr" required>
+    <button class="btn wide" type="submit">دخول</button>
+    <div class="msg" id="loginMsg" role="alert"></div>
+  </form>
+
+  <div id="app" hidden>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="stats" aria-selected="true">الإحصائيات</button>
+      <button role="tab" data-tab="list" aria-selected="false">القائمة</button>
+      <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
+    </nav>
+
+    <!-- الإحصائيات -->
+    <section id="tab-stats">
+      <div class="kpis" id="kpis"></div>
+      <div class="charts" id="charts"></div>
+      <p class="hint" style="margin-top:14px">اضغط على أي شريط عشان تفتح القائمة مفلترة عليه.</p>
+    </section>
+
+    <!-- القائمة -->
+    <section id="tab-list" hidden>
+      <div class="filters">
+        <div><label for="fq">بحث</label><input id="fq" placeholder="اسم، جوال أو هوية"></div>
+        <div><label for="fd">الحي</label><select id="fd"></select></div>
+        <div><label for="fg">الجنس</label><select id="fg"><option value="">الكل</option><option value="m">ذكور</option><option value="f">إناث</option></select></div>
+        <div><label for="fu">آخر عمرة</label><select id="fu"></select></div>
+        <div><label>العمر</label><div class="ages"><input id="fmin" inputmode="numeric" placeholder="من"><input id="fmax" inputmode="numeric" placeholder="إلى"></div></div>
+      </div>
+      <div class="actions">
+        <span class="count" id="count"></span>
+        <button class="btn ghost small" id="clear">مسح الفلاتر</button>
+        <button class="btn ghost small" id="copyPhones">نسخ الأرقام</button>
+        <button class="btn small" id="csv">تحميل Excel</button>
+      </div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>#</th><th>الاسم</th><th>الهوية</th><th>الجنس</th><th>العمر</th><th>الجوال</th><th>الحي</th><th>آخر عمرة</th><th>التسجيل</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </section>
+
+    <!-- الإعدادات -->
+    <section id="tab-settings" hidden>
+      <div class="set">
+        <label>رابط التسجيل (أرسله للناس)</label>
+        <div class="linkbox"><input id="link" readonly><button class="btn small" id="copyLink">نسخ</button></div>
+
+        <label for="sName">اسم البرنامج</label>
+        <input id="sName" maxlength="80">
+        <label for="sIntro">النص تحت العنوان</label>
+        <textarea id="sIntro" rows="2" maxlength="300"></textarea>
+
+        <label>الأحياء</label>
+        <div class="row"><input id="newD" placeholder="اسم الحي" maxlength="60"><button class="btn small" id="addD" type="button">إضافة</button></div>
+        <div class="dlist" id="dlist"></div>
+
+        <label class="switch"><input type="checkbox" id="sOpen"> التسجيل مفتوح</label>
+
+        <button class="btn wide" id="saveSet">حفظ الإعدادات</button>
+        <div class="msg" id="setMsg" role="status"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="msg bad" id="topMsg" role="alert"></div>
+</main>
+
+<dialog id="confirm"><p id="confirmText"></p><div class="row"><button class="btn" id="yes" style="background:var(--bad);color:#fff">حذف</button><button class="btn ghost" id="no">إلغاء</button></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const db = makeClient();
+  let all = [], settings = null, districts = [];
+  const show = (el, t, ok) => { el.textContent = t; el.className = "msg show " + (ok ? "ok" : "bad"); };
+
+  // ── الدخول ──
+  async function boot() {
+    if (!db) return show($("topMsg"), "الموقع لسا ما اكتمل إعداده: ملف config.js فاضي.");
+    const { data } = await db.auth.getSession();
+    data.session ? enter() : ($("loginForm").hidden = false);
+  }
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
+    if (error) return show($("loginMsg"), "الإيميل أو كلمة المرور غلط.");
+    enter();
+  });
+  $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+  async function enter() {
+    $("loginForm").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+    await loadSettings();
+    await loadRows();
+    db.channel("reg").on("postgres_changes", { event: "*", schema: "public", table: "registrations" }, loadRows).subscribe();
+  }
+
+  async function loadSettings() {
+    const { data } = await db.from("settings").select("*").eq("id", 1).single();
+    settings = data;
+    districts = [...(data?.districts || [])];
+    $("title").textContent = data?.program_name || "لوحة المشرف";
+    $("sName").value = data?.program_name || "";
+    $("sIntro").value = data?.intro || "";
+    $("sOpen").checked = !!data?.is_open;
+    renderDistricts();
+  }
+
+  async function loadRows() {
+    const out = []; let from = 0;
+    for (;;) {
+      const { data, error } = await db.from("registrations").select("*").order("created_at", { ascending: false }).range(from, from + 999);
+      if (error) return show($("topMsg"), "ما عندك صلاحية تشوف القائمة. تأكد إن إيميلك مضاف كمشرف.");
+      out.push(...data);
+      if (data.length < 1000) break;
+      from += 1000;
+    }
+    all = out;
+    fillFilterOptions();
+    renderStats();
+    renderList();
+  }
+
+  // ── التبويبات ──
+  function tab(name) {
+    document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+    ["stats", "list", "settings"].forEach(t => $("tab-" + t).hidden = t !== name);
+  }
+  document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+  // ── الإحصائيات ──
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
+  const dayKey = s => { const d = new Date(s); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
+
+  function bars(title, items, onPick, hotKey) {
+    const max = Math.max(1, ...items.map(i => i.n));
+    return `<div class="chart"><h3>${esc(title)}</h3>${items.map((i, k) =>
+      `<div class="bar${hotKey && i.key === hotKey ? " hot" : ""}" data-pick="${esc(onPick)}" data-val="${esc(i.val)}" role="button" tabindex="0">
+        <span>${esc(i.t)}</span><span class="track"><span class="fill" style="width:${(i.n / max * 100).toFixed(1)}%"></span></span><em>${i.n}</em></div>`).join("")}</div>`;
+  }
+
+  function renderStats() {
+    const n = all.length;
+    const m = all.filter(r => r.gender === "m").length;
+    const never = all.filter(r => r.last_umrah === "never").length;
+    const long = all.filter(r => ["never", "5y", "5y+"].includes(r.last_umrah)).length;
+    const t = today(), newToday = all.filter(r => dayKey(r.created_at) === t).length;
+    const avg = n ? Math.round(all.reduce((s, r) => s + r.age, 0) / n) : 0;
+    $("kpis").innerHTML = [
+      ["main", n, "إجمالي المسجلين"],
+      ["", newToday, "سجلوا اليوم"],
+      ["", `${m} / ${n - m}`, "ذكور / إناث"],
+      ["", never, "ما اعتمروا من قبل"],
+      ["", long, "ما اعتمروا من سنتين أو أكثر"],
+      ["", avg, "متوسط العمر"],
+    ].map(([c, b, s]) => `<div class="kpi ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+    const byD = {}; all.forEach(r => byD[r.district] = (byD[r.district] || 0) + 1);
+    const dItems = Object.entries(byD).sort((a, b) => b[1] - a[1]).map(([d, c]) => ({ t: d, val: d, n: c }));
+    const uItems = UMRAH.map(u => ({ t: u.t, val: u.v, key: u.v, n: all.filter(r => r.last_umrah === u.v).length }));
+    const aItems = AGES.map(a => ({ t: a.t, val: a.min + "-" + a.max, n: all.filter(r => r.age >= a.min && r.age <= a.max).length }));
+    const gItems = [{ t: "ذكور", val: "m", n: m }, { t: "إناث", val: "f", n: n - m }];
+
+    $("charts").innerHTML = n ? [
+      bars("حسب الحي", dItems, "d"),
+      bars("آخر عمرة", uItems, "u", "never"),
+      bars("الفئات العمرية", aItems, "a"),
+      bars("الجنس", gItems, "g"),
+    ].join("") : `<div class="chart"><h3>ما فيه تسجيلات للحين</h3><p class="hint">انسخ رابط التسجيل من تبويب الإعدادات وأرسله للناس.</p></div>`;
+  }
+
+  function pick(el) {
+    const bar = el.closest(".bar"); if (!bar) return;
+    clearFilters();
+    const v = bar.dataset.val;
+    ({ d: () => $("fd").value = v, u: () => $("fu").value = v, g: () => $("fg").value = v,
+       a: () => { const [a, b] = v.split("-"); $("fmin").value = a === "0" ? "" : a; $("fmax").value = b === "200" ? "" : b; } })[bar.dataset.pick]();
+    renderList(); tab("list");
+  }
+  $("charts").addEventListener("click", e => pick(e.target));
+  $("charts").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e.target); } });
+
+  // ── القائمة والفلاتر ──
+  function fillFilterOptions() {
+    const ds = [...new Set([...districts, ...all.map(r => r.district)])];
+    const cur = $("fd").value;
+    $("fd").innerHTML = `<option value="">كل الأحياء</option>` + ds.map(d => `<option>${esc(d)}</option>`).join("");
+    $("fd").value = cur;
+    if (!$("fu").options.length)
+      $("fu").innerHTML = `<option value="">الكل</option><option value="2plus">من سنتين أو أكثر (أو ما اعتمر)</option>` + UMRAH.map(u => `<option value="${u.v}">${esc(u.t)}</option>`).join("");
+  }
+
+  function filtered() {
+    const q = normNum($("fq").value.trim()).toLowerCase();
+    const d = $("fd").value, g = $("fg").value, u = $("fu").value;
+    const min = parseInt(normNum($("fmin").value), 10), max = parseInt(normNum($("fmax").value), 10);
+    return all.filter(r =>
+      (!q || r.name.toLowerCase().includes(q) || r.phone.includes(q) || r.national_id.includes(q)) &&
+      (!d || r.district === d) && (!g || r.gender === g) &&
+      (!u || (u === "2plus" ? ["never", "5y", "5y+"].includes(r.last_umrah) : r.last_umrah === u)) &&
+      (isNaN(min) || r.age >= min) && (isNaN(max) || r.age <= max));
+  }
+
+  const fmtDate = s => new Date(s).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" });
+  const waLink = p => "https://wa.me/966" + p.slice(1);
+
+  function renderList() {
+    const rows = filtered();
+    $("count").textContent = `${rows.length} من ${all.length} مسجل`;
+    $("rows").innerHTML = rows.map((r, i) => `<tr>
+      <td>${i + 1}</td><td><b>${esc(r.name)}</b>${r.notes ? `<div class="tiny">${esc(r.notes)}</div>` : ""}</td>
+      <td dir="ltr">${esc(r.national_id)}</td><td>${r.gender === "m" ? "ذكر" : "أنثى"}</td><td>${esc(r.age)}</td>
+      <td><a class="wa" href="${waLink(esc(r.phone))}" target="_blank" rel="noopener" dir="ltr">${esc(r.phone)}</a></td>
+      <td>${esc(r.district)}</td><td>${esc(umrahText(r.last_umrah))}</td><td class="tiny">${esc(fmtDate(r.created_at))}</td>
+      <td><button class="del" data-id="${esc(r.id)}" aria-label="حذف ${esc(r.name)}">حذف</button></td></tr>`).join("")
+      || `<tr><td colspan="10" class="hint">ما فيه نتائج.</td></tr>`;
+  }
+  ["fq", "fd", "fg", "fu", "fmin", "fmax"].forEach(id => $(id).addEventListener("input", renderList));
+  function clearFilters() { ["fq", "fd", "fg", "fu", "fmin", "fmax"].forEach(id => $(id).value = ""); }
+  $("clear").onclick = () => { clearFilters(); renderList(); };
+
+  $("copyPhones").onclick = async () => {
+    const txt = filtered().map(r => r.phone).join("\n");
+    try { await navigator.clipboard.writeText(txt); $("copyPhones").textContent = "تم النسخ ✓"; }
+    catch { $("copyPhones").textContent = "ما قدرت أنسخ"; }
+    setTimeout(() => $("copyPhones").textContent = "نسخ الأرقام", 2000);
+  };
+
+  $("csv").onclick = () => {
+    const head = ["الاسم", "رقم الهوية", "الجنس", "العمر", "الجوال", "الحي", "آخر عمرة", "ملاحظات", "تاريخ التسجيل"];
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = filtered().map(r => [r.name, "\t" + r.national_id, r.gender === "m" ? "ذكر" : "أنثى", r.age, "\t" + r.phone,
+      r.district, umrahText(r.last_umrah), r.notes, new Date(r.created_at).toLocaleString("en-GB")].map(q).join(","));
+    const blob = new Blob(["\ufeff" + [head.map(q).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "المسجلين.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  let delId = null;
+  $("rows").addEventListener("click", e => {
+    const b = e.target.closest(".del"); if (!b) return;
+    delId = b.dataset.id;
+    const r = all.find(x => String(x.id) === delId);
+    $("confirmText").textContent = `تحذف ${r ? r.name : "هذا المسجل"}؟ ما تقدر ترجعه بعدين.`;
+    $("confirm").showModal();
+  });
+  $("no").onclick = () => $("confirm").close();
+  $("yes").onclick = async () => {
+    $("confirm").close();
+    const { error } = await db.from("registrations").delete().eq("id", delId);
+    if (error) return show($("topMsg"), "ما قدرت أحذف.");
+    all = all.filter(x => String(x.id) !== delId); renderStats(); renderList();
+  };
+
+  // ── الإعدادات ──
+  $("link").value = new URL("./", location.href).href;
+  $("copyLink").onclick = async () => {
+    try { await navigator.clipboard.writeText($("link").value); $("copyLink").textContent = "تم ✓"; } catch { $("link").select(); }
+    setTimeout(() => $("copyLink").textContent = "نسخ", 2000);
+  };
+  function renderDistricts() {
+    $("dlist").innerHTML = districts.map((d, i) => `<span>${esc(d)}<button type="button" data-i="${i}" aria-label="حذف ${esc(d)}">×</button></span>`).join("")
+      || `<span class="hint">ما فيه أحياء، أضف واحد على الأقل.</span>`;
+  }
+  $("addD").onclick = () => {
+    const v = $("newD").value.trim();
+    if (v && !districts.includes(v)) districts.push(v);
+    $("newD").value = ""; renderDistricts(); $("newD").focus();
+  };
+  $("newD").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("addD").click(); } });
+  $("dlist").addEventListener("click", e => {
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    districts.splice(+b.dataset.i, 1); renderDistricts();
+  });
+  $("saveSet").onclick = async () => {
+    if (!districts.length) return show($("setMsg"), "أضف حي واحد على الأقل.");
+    const { error } = await db.from("settings").update({
+      program_name: $("sName").value.trim() || "برنامج العمرة",
+      intro: $("sIntro").value.trim(), districts, is_open: $("sOpen").checked,
+    }).eq("id", 1);
+    if (error) return show($("setMsg"), "ما انحفظت الإعدادات.");
+    show($("setMsg"), "انحفظت ✓ وتطلع للناس على طول.", true);
+    loadSettings(); fillFilterOptions();
+  };
+
+  boot();
+}
+</script>
+</body>
+</html>

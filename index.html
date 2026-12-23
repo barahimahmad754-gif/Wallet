@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التسجيل في برنامج العمرة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero"><div class="in">
+  <h1 id="title">برنامج العمرة</h1>
+  <p id="intro">سجّل بياناتك وبنتواصل معك إن شاء الله.</p>
+</div></header>
+
+<main class="narrow">
+  <form id="form" novalidate>
+    <label for="name">الاسم الكامل</label>
+    <input id="name" autocomplete="name" required maxlength="80">
+
+    <label for="nid">رقم الهوية / الإقامة <span class="hint">(١٠ أرقام)</span></label>
+    <input id="nid" inputmode="numeric" dir="ltr" required maxlength="10">
+
+    <label>الجنس</label>
+    <div class="chips">
+      <label><input type="radio" name="gender" value="m"><span>ذكر</span></label>
+      <label><input type="radio" name="gender" value="f"><span>أنثى</span></label>
+    </div>
+
+    <label for="age">العمر</label>
+    <input id="age" inputmode="numeric" required maxlength="3">
+
+    <label for="phone">رقم الجوال <span class="hint">(مثال: 0551234567)</span></label>
+    <input id="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required maxlength="16">
+
+    <label for="district">الحي</label>
+    <select id="district" required><option value="">اختر الحي…</option></select>
+
+    <label>متى آخر عمرة لك؟</label>
+    <div class="chips" id="umrah"></div>
+
+    <label for="notes">ملاحظات <span class="hint">(اختياري)</span></label>
+    <textarea id="notes" rows="2" maxlength="300"></textarea>
+
+    <button class="btn wide" id="send" type="submit">تسجيل</button>
+    <div class="msg" id="msg" role="alert"></div>
+  </form>
+
+  <div class="done" id="done" hidden>
+    <svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#b8862b"/><path d="M25 43l11 11 23-25" fill="none" stroke="#121110" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>تم تسجيلك بنجاح</h2>
+    <p>جزاك الله خيراً، بنتواصل معك على رقمك قريب إن شاء الله.</p>
+  </div>
+
+  <div class="done" id="closed" hidden>
+    <h2>التسجيل مغلق حالياً</h2>
+    <p>تابعنا، بنفتح التسجيل قريب إن شاء الله.</p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const db = makeClient();
+  const msg = (t, ok) => { const m = $("msg"); m.textContent = t; m.className = "msg show " + (ok ? "ok" : "bad"); };
+
+  $("umrah").innerHTML = UMRAH.map(u =>
+    `<label><input type="radio" name="umrah" value="${u.v}"><span>${esc(u.t)}</span></label>`).join("");
+
+  async function loadSettings() {
+    if (!db) { msg("الموقع لسا ما اكتمل إعداده."); $("send").disabled = true; return; }
+    const { data, error } = await db.from("settings").select("*").eq("id", 1).single();
+    if (error || !data) { msg("تعذّر الاتصال، حدّث الصفحة."); return; }
+    $("title").textContent = data.program_name;
+    $("intro").textContent = data.intro;
+    document.title = "التسجيل في " + data.program_name;
+    const sel = $("district");
+    for (const d of data.districts) { const o = document.createElement("option"); o.value = o.textContent = d; sel.append(o); }
+    if (!data.is_open) { $("form").hidden = true; $("closed").hidden = false; }
+  }
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("name").value.trim().replace(/\s+/g, " ");
+    const national_id = normNum($("nid").value).replace(/\D/g, "");
+    const gender = (document.querySelector('input[name=gender]:checked') || {}).value;
+    const age = parseInt(normNum($("age").value), 10);
+    const phone = normPhone($("phone").value);
+    const district = $("district").value;
+    const last = (document.querySelector('input[name=umrah]:checked') || {}).value;
+    const notes = $("notes").value.trim() || null;
+
+    if (name.length < 2) return msg("اكتب اسمك الكامل."), $("name").focus();
+    if (!/^[12]\d{9}$/.test(national_id)) return msg("رقم الهوية لازم يكون ١٠ أرقام ويبدأ بـ 1 أو 2."), $("nid").focus();
+    if (!gender) return msg("اختر الجنس.");
+    if (!(age >= 1 && age <= 110)) return msg("اكتب العمر بالأرقام."), $("age").focus();
+    if (!/^05\d{8}$/.test(phone)) return msg("رقم الجوال لازم يكون ١٠ أرقام ويبدأ بـ 05."), $("phone").focus();
+    if (!district) return msg("اختر الحي."), $("district").focus();
+    if (!last) return msg("اختر متى آخر عمرة لك.");
+
+    $("send").disabled = true; $("send").textContent = "جاري التسجيل…";
+    const { error } = await db.from("registrations").insert({ name, national_id, gender, age, phone, district, last_umrah: last, notes });
+    $("send").disabled = false; $("send").textContent = "تسجيل";
+
+    if (!error) { $("form").reset(); $("form").hidden = true; $("done").hidden = false; scrollTo(0, 0); return; }
+    if (error.code === "23505") return msg(/national_id/.test(error.message)
+      ? "رقم الهوية هذا مسجّل من قبل، ما تحتاج تسجل مرة ثانية."
+      : "رقم الجوال هذا مسجّل من قبل، ما تحتاج تسجل مرة ثانية.");
+    if (error.code === "42501") return msg("التسجيل مغلق حالياً.");
+    msg("صار خطأ، حاول مرة ثانية.");
+  });
+
+  loadSettings();
+}
+</script>
+</body>
+</html>
